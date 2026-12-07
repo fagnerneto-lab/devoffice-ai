@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DevOffice AI — Escritório Virtual (Zomboid Edition)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: #070b14;
+      color: #e2e8f0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    canvas { display: block; touch-action: none; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #0f172a; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #475569; }
+    pre { white-space: pre-wrap; word-break: break-word; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+
+  <!-- TOPBAR DE NAVEGAÇÃO E ABAS -->
+  <header class="bg-slate-900/95 border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-40">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center font-black text-white shadow-md">
+        DO
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-sm sm:text-base text-white">DevOffice AI</span>
+          <span id="ai-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700 font-semibold">
+            Simulação Inteligente
+          </span>
+        </div>
+        <p id="status-bar" class="text-[11px] text-slate-400">Clique no chão para andar • Clique em móveis/agentes para interagir</p>
+      </div>
+    </div>
+
+    <!-- ABAS DO SISTEMA -->
+    <nav class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+      <button id="tab-office" onclick="switchTab('office')" class="px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition">
+        🏢 Escritório
+      </button>
+      <button id="tab-kali" onclick="switchTab('kali')" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
+        🐉 Kali Linux
+      </button>
+      <button id="tab-rhel" onclick="switchTab('rhel')" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
+        🎩 Red Hat
+      </button>
+      <button id="tab-split" onclick="switchTab('split')" class="hidden sm:inline-flex px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
+         split
+      </button>
+    </nav>
+
+    <!-- AÇÕES RÁPIDAS -->
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button onclick="convocarReuniao()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow">
+        🔔 Reunião
+      </button>
+      <button onclick="openAvatarModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium border border-slate-700">
+        🧑 Avatar
+      </button>
+      <button id="btn-build" onclick="toggleBuildMode()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium border border-slate-700">
+        🛠️ Construir
+      </button>
+      <button onclick="openSecondMonitor()" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">
+        🖥️ 2º Monitor
+      </button>
+      <button onclick="openAiModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium border border-slate-700">
+        ⚙️ IA
+      </button>
+    </div>
+  </header>
+
+  <!-- ÁREA PRINCIPAL -->
+  <main class="flex-1 flex flex-col lg:flex-row gap-3 p-3 max-w-[1600px] w-full mx-auto">
+
+    <!-- COLUNA ESQUERDA / PRINCIPAL: ESCRITÓRIO ISOMÉTRICO & TERMINAIS -->
+    <div id="left-pane" class="flex-1 flex flex-col gap-3 min-w-0">
+
+      <!-- VIEW ESCRITÓRIO -->
+      <div id="view-office" class="relative bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl flex flex-col">
+        <!-- Barra superior da planta -->
+        <div class="px-3 py-2 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-400 mr-1">Iluminação:</span>
+            <button onclick="setLighting('day')" id="light-day" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-medium">☀️ Dia</button>
+            <button onclick="setLighting('sunset')" id="light-sunset" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">🌇 Tarde</button>
+            <button onclick="setLighting('night')" id="light-night" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">🌙 Noite</button>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] text-slate-400">
+            <span>🟢 Sua Mesa</span>
+            <span>🟡 CEO</span>
+            <span>🔵 Reunião</span>
+            <span>🟣 Aula</span>
+          </div>
+        </div>
+
+        <!-- Canvas Isométrico -->
+        <div class="relative w-full h-[430px] sm:h-[520px] bg-slate-950">
+          <canvas id="iso-canvas" class="w-full h-full"></canvas>
+
+          <!-- D-Pad para Celular / Tablet -->
+          <div id="dpad" class="absolute bottom-3 left-3 z-20 grid grid-cols-3 gap-1 w-28 h-28 bg-slate-900/75 backdrop-blur p-1.5 rounded-2xl border border-slate-700/80 sm:hidden">
+            <div></div>
+            <button onpointerdown="startDir(0,-1)" onpointerup="stopDir()" onpointerleave="stopDir()" class="bg-slate-800 active:bg-emerald-600 rounded-lg flex items-center justify-center text-sm font-bold">▲</button>
+            <div></div>
+            <button onpointerdown="startDir(-1,0)" onpointerup="stopDir()" onpointerleave="stopDir()" class="bg-slate-800 active:bg-emerald-600 rounded-lg flex items-center justify-center text-sm font-bold">◀</button>
+            <button onclick="interactNearest()" class="bg-emerald-700/80 active:bg-emerald-500 rounded-lg flex items-center justify-center text-[10px] font-bold">AÇÃO</button>
+            <button onpointerdown="startDir(1,0)" onpointerup="stopDir()" onpointerleave="stopDir()" class="bg-slate-800 active:bg-emerald-600 rounded-lg flex items-center justify-center text-sm font-bold">▶</button>
+            <div></div>
+            <button onpointerdown="startDir(0,1)" onpointerup="stopDir()" onpointerleave="stopDir()" class="bg-slate-800 active:bg-emerald-600 rounded-lg flex items-center justify-center text-sm font-bold">▼</button>
+            <div></div>
+          </div>
+
+          <!-- Botão de ação rápida no desktop/mobile -->
+          <button onclick="interactNearest()" class="absolute bottom-3 right-3 z-20 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg border border-emerald-400/30">
+            ⚡ Interagir Próximo
+          </button>
+        </div>
+
+        <!-- Barra de Modo Construção (aparece quando ativado) -->
+        <div id="build-toolbar" class="hidden p-3 bg-slate-900 border-t border-amber-500/40 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-amber-400">🛠️ MODO CONSTRUÇÃO ATIVO</span>
+            <div class="flex items-center gap-1.5">
+              <button onclick="setBuildTool('move')" id="tool-move" class="px-2.5 py-1 rounded bg-amber-500 text-slate-950 text-xs font-bold">Mover</button>
+              <button onclick="rotateSelected()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs border border-slate-700">↻ Girar (R)</button>
+              <button onclick="setBuildTool('wall')" id="tool-wall" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs border border-slate-700">+/- Parede</button>
+              <button onclick="setBuildTool('door')" id="tool-door" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs border border-slate-700">+/- Porta</button>
+              <button onclick="setBuildTool('window')" id="tool-window" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs border border-slate-700">+/- Janela</button>
+              <button onclick="setBuildTool('delete')" id="tool-delete" class="px-2.5 py-1 rounded bg-rose-950 hover:bg-rose-900 text-rose-300 text-xs border border-rose-800">🗑️ Remover</button>
+              <button onclick="resetOfficeLayout()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700">Resetar</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+            <span class="text-slate-400 shrink-0">Adicionar móvel:</span>
+            <button onclick="addFurniture('desk')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 shrink-0">+ Mesa</button>
+            <button onclick="addFurniture('pc')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 shrink-0">+ Estação PC</button>
+            <button onclick="addFurniture('sofa')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 shrink-0">+ Sofá</button>
+            <button onclick="addFurniture('plant')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 shrink-0">+ Planta</button>
+            <button onclick="addFurniture('board')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 shrink-0">+ Lousa</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW TERMINAIS (KALI LINUX & RED HAT) -->
+      <div id="view-terminals" class="hidden grid grid-cols-1 gap-3">
+        <!-- Kali Linux -->
+        <div id="term-kali-box" class="bg-slate-950 border border-cyan-800/60 rounded-2xl overflow-hidden shadow-lg">
+          <div class="px-3 py-2 bg-cyan-950/50 border-b border-cyan-900/60 flex items-center justify-between">
+            <span class="text-xs font-bold text-cyan-300">🐉 KALI LINUX — root@devoffice-kali:~#</span>
+            <span class="text-[11px] text-cyan-400/80">Digite `help`, `nmap`, `ip a`, `ls`, `clear`</span>
+          </div>
+          <div id="kali-output" class="p-3 h-52 overflow-y-auto custom-scroll font-mono text-xs text-cyan-100 space-y-1"></div>
+          <form onsubmit="runTerminalCommand(event, 'kali')" class="flex border-t border-cyan-900/50 bg-slate-900">
+            <span class="px-3 py-2 font-mono text-xs text-cyan-400">root@kali:~#</span>
+            <input id="kali-input" type="text" autocomplete="off" placeholder="Digite um comando..." class="flex-1 bg-transparent px-2 py-2 font-mono text-xs text-white focus:outline-none" />
+          </form>
+        </div>
+
+        <!-- Red Hat Enterprise Linux -->
+        <div id="term-rhel-box" class="bg-slate-950 border border-rose-800/60 rounded-2xl overflow-hidden shadow-lg">
+          <div class="px-3 py-2 bg-rose-950/50 border-b border-rose-900/60 flex items-center justify-between">
+            <span class="text-xs font-bold text-rose-300">🎩 RED HAT ENTERPRISE LINUX 9 — [admin@rhel9-srv ~]$</span>
+            <span class="text-[11px] text-rose-400/80">Digite `help`, `uname -a`, `systemctl status`, `df -h`, `clear`</span>
+          </div>
+          <div id="rhel-output" class="p-3 h-52 overflow-y-auto custom-scroll font-mono text-xs text-rose-100 space-y-1"></div>
+          <form onsubmit="runTerminalCommand(event, 'rhel')" class="flex border-t border-rose-900/50 bg-slate-900">
+            <span class="px-3 py-2 font-mono text-xs text-rose-400">[admin@rhel9 ~]$</span>
+            <input id="rhel-input" type="text" autocomplete="off" placeholder="Digite um comando..." class="flex-1 bg-transparent px-2 py-2 font-mono text-xs text-white focus:outline-none" />
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUNA DIREITA: PAINEL INTERATIVO (DEMANDAS, CEO, SALA DE AULA, AGENTES) -->
+    <aside class="w-full lg:w-[430px] shrink-0 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col overflow-hidden shadow-xl max-h-[82vh]">
+      <!-- Abas internas do painel lateral -->
+      <div class="grid grid-cols-4 border-b border-slate-800 bg-slate-950/70 text-[11px] font-bold">
+        <button id="side-tab-project" onclick="switchSideTab('project')" class="py-2.5 text-emerald-400 border-b-2 border-emerald-400">🚀 Projeto</button>
+        <button id="side-tab-ceo" onclick="switchSideTab('ceo')" class="py-2.5 text-slate-400 hover:text-white">👔 CEO</button>
+        <button id="side-tab-class" onclick="switchSideTab('class')" class="py-2.5 text-slate-400 hover:text-white">🎓 Aula</button>
+        <button id="side-tab-team" onclick="switchSideTab('team')" class="py-2.5 text-slate-400 hover:text-white">👥 Equipe</button>
+      </div>
+
+      <!-- 1. ABA PROJETO & ORQUESTRAÇÃO -->
+      <div id="panel-project" class="flex-1 flex flex-col p-3 gap-3 overflow-y-auto custom-scroll">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Demanda para a Equipe:</label>
+          <textarea id="demand-input" rows="2" placeholder="Ex: Crie uma API em Node.js com cadastro, login JWT e testes unitários..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"></textarea>
+          <div class="flex gap-2 mt-2">
+            <button onclick="convocarReuniao()" class="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">
+              🔔 Convocar Reunião
+            </button>
+            <button onclick="executarDemanda()" id="btn-run-project" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">
+              ▶️ Executar
+            </button>
+          </div>
+        </div>
+
+        <div id="project-feed" class="flex-1 space-y-2.5 overflow-y-auto custom-scroll pr-1">
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400 leading-relaxed">
+            <p class="font-bold text-white mb-1">Como funciona o escritório:</p>
+            <p>1. Clique em <strong class="text-amber-400">Reunião</strong> para chamar todos os especialistas para a sala central.</p>
+            <p>2. Escreva a tarefa e clique em <strong class="text-emerald-400">Executar</strong>.</p>
+            <p>3. Cada especialista atua na sua função e o <strong>Tech Lead</strong> consolida a entrega pronta.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. ABA CEO (STATUS, % CONCLUSÃO E IMPASSES) -->
+      <div id="panel-ceo" class="hidden flex-1 flex flex-col p-3 gap-3 overflow-y-auto custom-scroll">
+        <div class="p-3 rounded-xl bg-amber-950/25 border border-amber-500/40">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-bold text-amber-300">👔 CEO Marcos — Relatório Executivo</span>
+            <span id="ceo-progress-label" class="text-xs font-black text-emerald-400">35%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mb-2">
+            <div id="ceo-progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500" style="width: 35%"></div>
+          </div>
+          <div class="text-xs space-y-1.5 text-slate-300">
+            <p><strong class="text-emerald-400">O que já foi feito:</strong> <span id="ceo-done">Estrutura inicial do escritório, definição de papéis e canais de comunicação.</span></p>
+            <p><strong class="text-amber-300">O que falta:</strong> <span id="ceo-todo">Concluir revisão de segurança, rodar bateria de testes e validar deploy.</span></p>
+          </div>
+        </div>
+
+        <!-- Impasse Pendente -->
+        <div id="ceo-impasse-box" class="p-3 rounded-xl bg-slate-950 border border-amber-500/50 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-400">⚠️ Impasse Aguardando Sua Decisão</span>
+            <span id="impasse-status" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Pendente</span>
+          </div>
+          <p id="impasse-question" class="text-xs text-slate-200 leading-relaxed">
+            "Chefe, qual banco de dados você quer priorizar para o módulo principal deste projeto?"
+          </p>
+          <div id="impasse-options" class="grid grid-cols-1 gap-1.5 pt-1">
+            <button onclick="resolverImpasse('PostgreSQL (Robusto e relacional)', 25)" class="text-left px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs">
+              1. PostgreSQL (Robusto e relacional)
+            </button>
+            <button onclick="resolverImpasse('SQLite / Local (Rápido e sem servidor externo)', 25)" class="text-left px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs">
+              2. SQLite / Local (Rápido e sem servidor externo)
+            </button>
+            <button onclick="resolverImpasse('MongoDB (Flexível para documentos JSON)', 25)" class="text-left px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs">
+              3. MongoDB (Flexível para documentos JSON)
+            </button>
+          </div>
+        </div>
+
+        <!-- Chat direto com o CEO -->
+        <div id="ceo-chat-log" class="flex-1 space-y-2 bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 overflow-y-auto custom-scroll min-h-[120px] text-xs">
+          <div class="text-slate-400"><strong class="text-amber-300">CEO Marcos:</strong> Estou à disposição, chefe. Pergunte sobre o andamento ou peça para eu checar a equipe.</div>
+        </div>
+        <form onsubmit="enviarChatCeo(event)" class="flex gap-1.5">
+          <input id="ceo-chat-input" type="text" placeholder="Ex: Como está o projeto e o que falta?" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
+          <button class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">Perguntar</button>
+        </form>
+      </div>
+
+      <!-- 3. ABA SALA DE AULA DE PROGRAMAÇÃO -->
+      <div id="panel-class" class="hidden flex-1 flex flex-col p-3 gap-3 overflow-y-auto custom-scroll">
+        <div class="p-3 rounded-xl bg-purple-950/30 border border-purple-500/40">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-purple-300">🎓 Sala de Aula — Prof. Alan</span>
+            <select id="lesson-select" onchange="loadLesson()" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white">
+              <option value="0">Aula 1: Lógica e Funções</option>
+              <option value="1">Aula 2: Arrays e Filtros</option>
+              <option value="2">Aula 3: Validação e Segurança</option>
+            </select>
+          </div>
+          <p id="lesson-desc" class="text-xs text-slate-300 leading-relaxed mt-1.5"></p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Seu código (JavaScript):</label>
+          <textarea id="lesson-code" rows="6" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 font-mono text-xs text-emerald-300 focus:outline-none focus:border-purple-400"></textarea>
+        </div>
+
+        <div class="flex gap-2">
+          <button onclick="corrigirAula()" class="flex-1 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs">
+            ✅ Testar e Corrigir com Professor
+          </button>
+        </div>
+
+        <div id="lesson-feedback" class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300 min-h-[80px]">
+          Escreva sua solução acima e clique em <strong class="text-purple-300">Testar e Corrigir com Professor</strong>.
+        </div>
+      </div>
+
+      <!-- 4. ABA EQUIPE -->
+      <div id="panel-team" class="hidden flex-1 p-3 space-y-2.5 overflow-y-auto custom-scroll">
+        <div id="team-list" class="space-y-2"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- MODAL PERSONALIZAÇÃO DO AVATAR -->
+  <div id="avatar-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <h3 class="font-bold text-sm text-white">🧑 Personalizar Meu Avatar</h3>
+        <button onclick="closeAvatarModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">Nome</label>
+          <input id="av-name" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Tom de Pele</label>
+          <select id="av-skin" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+            <option value="#f3c6a5">Claro</option>
+            <option value="#e0a980">Moreno Claro</option>
+            <option value="#c6865c">Pardo / Bronzeado</option>
+            <option value="#8d5524">Moreno Escuro</option>
+            <option value="#5c3818">Negro</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Estilo de Cabelo</label>
+          <select id="av-hair-style" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+            <option value="short">Curto Social</option>
+            <option value="spiky">Espetado / Moderno</option>
+            <option value="long">Comprido</option>
+            <option value="bald">Careca</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Cor do Cabelo / Barba</label>
+          <select id="av-hair-color" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+            <option value="#2b1d14">Castanho Escuro</option>
+            <option value="#111111">Preto</option>
+            <option value="#6e472b">Castanho Médio</option>
+            <option value="#d4af37">Loiro</option>
+            <option value="#9ca3af">Grisalho</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Barba / Bigode</label>
+          <select id="av-beard" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+            <option value="none">Sem barba</option>
+            <option value="stubble">Barba por fazer</option>
+            <option value="full">Barba cheia</option>
+            <option value="mustache">Bigode</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Roupa (Camisa / Jaqueta)</label>
+          <select id="av-shirt" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+            <option value="#10b981">Camiseta Tech Verde</option>
+            <option value="#3b82f6">Blazer Azul</option>
+            <option value="#1e293b">Moletom Preto Dev</option>
+            <option value="#e11d48">Jaqueta Vermelha</option>
+            <option value="#f59e0b">Camisa Mostarda</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Calça</label>
+          <select id="av-pants" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+            <option value="#1e293b">Jeans Escuro</option>
+            <option value="#334155">Cinza Chumbo</option>
+            <option value="#78350f">Sarja Marrom</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Acessório</label>
+          <select id="av-accessory" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+            <option value="none">Nenhum</option>
+            <option value="glasses">Óculos de Grau</option>
+            <option value="sunglasses">Óculos Escuros</option>
+            <option value="headset">Headset Gamer</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+        <button onclick="closeAvatarModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs">Cancelar</button>
+        <button onclick="saveAvatar()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Salvar Avatar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIGURAÇÃO DE IA (SIMULAÇÃO / OLLAMA LOCAL / GEMINI / OPENAI) -->
+  <div id="ai-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <h3 class="font-bold text-sm text-white">⚙️ Motor de Inteligência Artificial</h3>
+        <button onclick="closeAiModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+
+      <div class="space-y-2.5 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">Modo de Execução</label>
+          <select id="ai-provider" onchange="toggleApiKeyField()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
+            <option value="simulation">Simulação Inteligente (Sem custo, offline)</option>
+            <option value="ollama">IA Local Gratuita — Ollama (Sem custo)</option>
+            <option value="gemini">Google Gemini API</option>
+            <option value="openai">OpenAI API</option>
+          </select>
+        </div>
+
+        <div id="ollama-fields" class="hidden space-y-2">
+          <div>
+            <label class="block text-slate-400 mb-1">URL do Ollama Local</label>
+            <input id="ollama-endpoint" type="text" value="http://localhost:11434" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-emerald-300" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Modelo</label>
+            <input id="ollama-model-name" type="text" value="qwen2.5-coder:7b" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+          </div>
+        </div>
+
+        <div id="cloud-key-field" class="hidden">
+          <label class="block text-slate-400 mb-1">Chave de API (salva apenas no seu navegador)</label>
+          <input id="ai-api-key" type="password" placeholder="Cole sua chave aqui..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+        <button onclick="closeAiModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs">Fechar</button>
+        <button onclick="saveAiConfig()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ESTADO GLOBAL & PERSISTÊNCIA
+    // =========================================================================
+    const GRID_COLS = 16;
+    const GRID_ROWS = 14;
+    const TILE_W = 46;
+    const TILE_H = 23;
+
+    const channel = new BroadcastChannel('devoffice_sync_channel');
+
+    const defaultAvatar = {
+      name: 'Você',
+      skin: '#e0a980',
+      hairStyle: 'short',
+      hairColor: '#2b1d14',
+      beard: 'stubble',
+      shirt: '#10b981',
+      pants: '#1e293b',
+      accessory: 'glasses'
+    };
+
+    const defaultStructures = [
+      // Paredes internas divisórias (x, y, type: 'wall' | 'door' | 'window', orient: 'h' | 'v')
+      { id: 'w1', x: 5, y: 1, type: 'wall', orient: 'v' },
+      { id: 'w2', x: 5, y: 2, type: 'wall', orient: 'v' },
+      { id: 'w3', x: 5, y: 3, type: 'door', orient: 'v' },
+      { id: 'w4', x: 5, y: 4, type: 'wall', orient: 'v' },
+
+      { id: 'w5', x: 10, y: 1, type: 'wall', orient: 'v' },
+      { id: 'w6', x: 10, y: 2, type: 'window', orient: 'v' },
+      { id: 'w7', x: 10, y: 3, type: 'door', orient: 'v' },
+      { id: 'w8', x: 10, y: 4, type: 'wall', orient: 'v' },
+
+      { id: 'w9', x: 1, y: 6, type: 'wall', orient: 'h' },
+      { id: 'w10', x: 2, y: 6, type: 'window', orient: 'h' },
+      { id: 'w11', x: 3, y: 6, type: 'door', orient: 'h' },
+      { id: 'w12', x: 4, y: 6, type: 'wall', orient: 'h' },
+
+      { id: 'w13', x: 11, y: 6, type: 'wall', orient: 'h' },
+      { id: 'w14', x: 12, y: 6, type: 'door', orient: 'h' },
+      { id: 'w15', x: 13, y: 6, type: 'window', orient: 'h' },
+      { id: 'w16', x: 14, y: 6, type: 'wall', orient: 'h' }
+    ];
+
+    const defaultFurniture = [
+      // Sua sala (canto superior esquerdo)
+      { id: 'f1', type: 'desk', x: 2, y: 2, rot: 0, label: 'Sua Mesa' },
+      { id: 'f2', type: 'pc', x: 3, y: 2, rot: 0, label: 'Kali / RHEL' },
+      { id: 'f3', type: 'plant', x: 1, y: 1, rot: 0, label: '' },
+
+      // Sala do CEO (canto superior direito)
+      { id: 'f4', type: 'desk', x: 12, y: 2, rot: 0, label: 'Mesa CEO' },
+      { id: 'f5', type: 'sofa', x: 13, y: 4, rot: 0, label: '' },
+
+      // Sala de Reuniões central
+      { id: 'f6', type: 'desk', x: 7, y: 8, rot: 0, label: 'Mesa Reunião' },
+      { id: 'f7', type: 'desk', x: 8, y: 8, rot: 0, label: '' },
+      { id: 'f8', type: 'board', x: 7, y: 6.5, rot: 0, label: 'Quadro' },
+
+      // Sala de Aula (inferior esquerdo)
+      { id: 'f9', type: 'board', x: 2, y: 7.5, rot: 0, label: 'Lousa Aula' },
+      { id: 'f10', type: 'desk', x: 2, y: 10, rot: 0, label: 'Carteira' },
+      { id: 'f11', type: 'desk', x: 4, y: 10, rot: 0, label: 'Carteira' },
+
+      // Área de descanso / extras (inferior direito)
+      { id: 'f12', type: 'sofa', x: 12, y: 9, rot: 0, label: 'Sofá' },
+      { id: 'f13', type: 'plant', x: 14, y: 11, rot: 0, label: '' }
+    ];
+
+    let userAvatar = JSON.parse(localStorage.getItem('do_avatar') || 'null') || { ...defaultAvatar };
+    let structures = JSON.parse(localStorage.getItem('do_structures') || 'null') || JSON.parse(JSON.stringify(defaultStructures));
+    let furniture = JSON.parse(localStorage.getItem('do_furniture') || 'null') || JSON.parse(JSON.stringify(defaultFurniture));
+
+    let aiConfig = JSON.parse(localStorage.getItem('do_ai_config') || 'null') || {
+      provider: 'simulation',
+      ollamaUrl: 'http://localhost:11434',
+      ollamaModel: 'qwen2.5-coder:7b',
+      apiKey: ''
+    };
+
+    let lighting = 'day';
+    let buildMode = false;
+    let buildTool = 'move';
+    let selectedFurnitureId = null;
+    let draggingFurnitureId = null;
+
+    let player = {
+      x: 2.5,
+      y: 3.5,
+      targetX: 2.5,
+      targetY: 3.5,
+      speed: 3.2
+    };
+
+    let dpadDir = { x: 0, y: 0 };
+    let meetingCalled = false;
+    let ceoProgress = 35;
+    let impasseResolved = false;
+
+    const agents = [
+      {
+        id: 'ceo',
+        name: 'Marcos',
+        role: 'CEO',
+        color: '#f59e0b',
+        homeX: 12.5,
+        homeY: 3.2,
+        x: 12.5,
+        y: 3.2,
+        targetX: 12.5,
+        targetY: 3.2,
+        status: 'Na Sala Executiva',
+        prompt: 'Você é Marcos, CEO da empresa de software. Responda com clareza executiva, foco em entrega, prazos, percentuais e decisões de negócio em Português.'
+      },
+      {
+        id: 'arch',
+        name: 'Helena',
+        role: 'Arquiteta',
+        color: '#38bdf8',
+        homeX: 6.5,
+        homeY: 7.2,
+        x: 6.5,
+        y: 7.2,
+        targetX: 6.5,
+        targetY: 7.2,
+        status: 'Planejando Arquitetura',
+        prompt: 'Você é Helena, Arquiteta de Software Sênior. Defina estrutura, componentes, fluxo de dados e riscos técnicos em Português.'
+      },
+      {
+        id: 'dev',
+        name: 'Lucas',
+        role: 'Dev Sênior',
+        color: '#10b981',
+        homeX: 8.5,
+        homeY: 7.2,
+        x: 8.5,
+        y: 7.2,
+        targetX: 8.5,
+        targetY: 7.2,
+        status: 'Codificando',
+        prompt: 'Você é Lucas, Desenvolvedor Sênior. Escreva código funcional, bem estruturado e pronto para produção sem placeholders em Português.'
+      },
+      {
+        id: 'qa',
+        name: 'Camila',
+        role: 'QA & Red-Team',
+        color: '#a855f7',
+        homeX: 9.2,
+        homeY: 8.8,
+        x: 9.2,
+        y: 8.8,
+        targetX: 9.2,
+        targetY: 8.8,
+        status: 'Auditando Falhas',
+        prompt: 'Você é Camila, QA e Red-Team. Identifique bugs, casos de borda, falhas de segurança e testes necessários em Português.'
+      },
+      {
+        id: 'teacher',
+        name: 'Prof. Alan',
+        role: 'Professor',
+        color: '#c084fc',
+        homeX: 3.0,
+        homeY: 8.6,
+        x: 3.0,
+        y: 8.6,
+        targetX: 3.0,
+        targetY: 8.6,
+        status: 'Na Sala de Aula',
+        prompt: 'Você é o Prof. Alan, professor de programação didático, paciente e prático. Explique conceitos com exemplos claros em Português.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. CONVERSÃO ISOMÉTRICA & RENDERIZAÇÃO (ESTILO ZOMBOID)
+    // =========================================================================
+    const canvas = document.getElementById('iso-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width * window.devicePixelRatio;
+      canvas.height = rect.height * window.devicePixelRatio;
+      ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function getOrigin() {
+      const w = canvas.clientWidth;
+      return { x: w * 0.5, y: 78 };
+    }
+
+    function gridToIso(gx, gy) {
+      const o = getOrigin();
+      return {
+        x: o.x + (gx - gy) * (TILE_W * 0.5),
+        y: o.y + (gx + gy) * (TILE_H * 0.5)
+      };
+    }
+
+    function isoToGrid(sx, sy) {
+      const o = getOrigin();
+      const dx = sx - o.x;
+      const dy = sy - o.y;
+      const gx = (dx / (TILE_W * 0.5) + dy / (TILE_H * 0.5)) * 0.5;
+      const gy = (dy / (TILE_H * 0.5) - dx / (TILE_W * 0.5)) * 0.5;
+      return { x: gx, y: gy };
+    }
+
+    function getZoneColor(x, y) {
+      if (x < 5 && y < 6) return '#1e3a2f';      // Sua sala (verde escuro madeira/carpete)
+      if (x >= 10 && y < 6) return '#3b2f18';    // Sala do CEO (dourado escuro)
+      if (x < 5 && y >= 6) return '#2a1d3d';     // Sala de Aula (roxo escuro)
+      if (x >= 5 && x < 10 && y >= 6 && y <= 10) return '#1a2c42'; // Reunião (azul)
+      return '#18202c';                          // Área geral / corredor
+    }
+
+    function drawFloorTile(gx, gy) {
+      const p0 = gridToIso(gx, gy);
+      const p1 = gridToIso(gx + 1, gy);
+      const p2 = gridToIso(gx + 1, gy + 1);
+      const p3 = gridToIso(gx, gy + 1);
+
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.lineTo(p3.x, p3.y);
+      ctx.closePath();
+
+      ctx.fillStyle = getZoneColor(gx, gy);
+      ctx.fill();
+
+      // Textura sutil de piso tipo Zomboid
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Destaque da célula sob o cursor no modo construção
+      if (buildMode) {
+        const hover = isoToGrid(lastPointer.x, lastPointer.y);
+        if (Math.floor(hover.x) === gx && Math.floor(hover.y) === gy) {
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+          ctx.fill();
+          ctx.strokeStyle = '#fbbf24';
+          ctx.stroke();
+        }
+      }
+    }
+
+    function isNearPlayer(wx, wy) {
+      return Math.hypot(player.x - wx, player.y - wy) < 2.2;
+    }
+
+    function drawStructure(st) {
+      const cutaway = isNearPlayer(st.x + 0.5, st.y + 0.5);
+      const alpha = cutaway ? 0.28 : 1;
+      const wallH = cutaway ? 10 : 28;
+
+      const p0 = gridToIso(st.x, st.y);
+      const p1 = st.orient === 'h' ? gridToIso(st.x + 1, st.y) : gridToIso(st.x, st.y + 1);
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      if (st.type === 'window') {
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.45)';
+        ctx.strokeStyle = '#7dd3fc';
+      } else if (st.type === 'door') {
+        ctx.fillStyle = '#b45309';
+        ctx.strokeStyle = '#fbbf24';
+      } else {
+        ctx.fillStyle = '#475569';
+        ctx.strokeStyle = '#94a3b8';
+      }
+
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.lineTo(p1.x, p1.y - wallH);
+      ctx.lineTo(p0.x, p0.y - wallH);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawFurnitureItem(item) {
+      const pos = gridToIso(item.x + 0.5, item.y + 0.5);
+      const isSelected = selectedFurnitureId === item.id;
+
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+
+      // Sombra
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 16, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (item.type === 'desk') {
+        ctx.fillStyle = '#92400e';
+        ctx.strokeStyle = isSelected ? '#fbbf24' : '#d97706';
+        ctx.lineWidth = isSelected ? 2 : 1;
+        ctx.fillRect(-16, -12, 32, 14);
+        ctx.strokeRect(-16, -12, 32, 14);
+      } else if (item.type === 'pc') {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-9, -20, 18, 11);
+        ctx.fillStyle = '#22d3ee';
+        ctx.fillRect(-7, -18, 14, 7);
+      } else if (item.type === 'sofa') {
+        ctx.fillStyle = '#7f1d1d';
+        ctx.strokeStyle = isSelected ? '#fbbf24' : '#ef4444';
+        ctx.lineWidth = isSelected ? 2 : 1;
+        ctx.beginPath();
+        ctx.roundRect(-16, -11, 32, 14, 4);
+        ctx.fill();
+        ctx.stroke();
+      } else if (item.type === 'plant') {
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(-6, -5, 12, 7);
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath();
+        ctx.arc(0, -12, 10, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (item.type === 'board') {
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-18, -26, 36, 18);
+        ctx.strokeRect(-18, -26, 36, 18);
+      }
+
+      if (item.label) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(item.label, 0, -28);
+      }
+
+      ctx.restore();
+    }
+
+    function drawCharacter(wx, wy, opts, isPlayer = false) {
+      const p = gridToIso(wx, wy);
+
+      // Sombra no chão
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + 2, 10, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pernas / calça
+      ctx.fillStyle = opts.pants || '#1e293b';
+      ctx.fillRect(p.x - 5, p.y - 10, 4, 10);
+      ctx.fillRect(p.x + 1, p.y - 10, 4, 10);
+
+      // Tronco / camisa
+      ctx.fillStyle = opts.shirt || '#38bdf8';
+      ctx.beginPath();
+      ctx.roundRect(p.x - 7, p.y - 22, 14, 13, 3);
+      ctx.fill();
+
+      // Cabeça
+      ctx.fillStyle = opts.skin || '#e0a980';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - 28, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Barba / bigode
+      if (opts.beard && opts.beard !== 'none') {
+        ctx.fillStyle = opts.hairColor || '#2b1d14';
+        if (opts.beard === 'full') {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y - 26, 6.2, 0.1, Math.PI - 0.1);
+          ctx.fill();
+        } else if (opts.beard === 'mustache') {
+          ctx.fillRect(p.x - 4, p.y - 25.5, 8, 2);
+        } else if (opts.beard === 'stubble') {
+          ctx.globalAlpha = 0.45;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y - 26, 5.8, 0.2, Math.PI - 0.2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      // Cabelo
+      if (opts.hairStyle && opts.hairStyle !== 'bald') {
+        ctx.fillStyle = opts.hairColor || '#2b1d14';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y - 29.5, 6.8, Math.PI, 0);
+        ctx.fill();
+        if (opts.hairStyle === 'long') {
+          ctx.fillRect(p.x - 7, p.y - 29, 3, 10);
+          ctx.fillRect(p.x + 4, p.y - 29, 3, 10);
+        }
+      }
+
+      // Acessórios
+      if (opts.accessory === 'glasses' || opts.accessory === 'sunglasses') {
+        ctx.fillStyle = opts.accessory === 'sunglasses' ? '#0f172a' : 'rgba(255,255,255,0.75)';
+        ctx.fillRect(p.x - 4.5, p.y - 29.5, 3.8, 2.5);
+        ctx.fillRect(p.x + 0.7, p.y - 29.5, 3.8, 2.5);
+      } else if (opts.accessory === 'headset') {
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y - 28, 7.5, Math.PI, 0);
+        ctx.stroke();
+      }
+
+      // Etiqueta do nome
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = isPlayer ? '#34d399' : '#f8fafc';
+      ctx.fillText(opts.name, p.x, p.y - 40);
+    }
+
+    function drawLightingOverlay() {
+      if (lighting === 'day') return;
+      ctx.save();
+      ctx.fillStyle = lighting === 'sunset'
+        ? 'rgba(249, 115, 22, 0.16)'
+        : 'rgba(15, 23, 42, 0.48)';
+      ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 3. ATUALIZAÇÃO DE MOVIMENTO & AGENTES AUTÔNOMOS
+    // =========================================================================
+    function clampPos(val, max) {
+      return Math.max(0.6, Math.min(max - 0.6, val));
+    }
+
+    function updateSimulation(dt) {
+      // Direcional do celular/tablet
+      if (dpadDir.x !== 0 || dpadDir.y !== 0) {
+        player.targetX = clampPos(player.targetX + dpadDir.x * player.speed * dt, GRID_COLS);
+        player.targetY = clampPos(player.targetY + dpadDir.y * player.speed * dt, GRID_ROWS);
+      }
+
+      // Movimento suave do jogador
+      const dx = player.targetX - player.x;
+      const dy = player.targetY - player.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 0.03) {
+        const step = Math.min(dist, player.speed * dt);
+        player.x += (dx / dist) * step;
+        player.y += (dy / dist) * step;
+      }
+
+      // Movimentação autônoma sutil dos agentes
+      agents.forEach((ag) => {
+        const adx = ag.targetX - ag.x;
+        const ady = ag.targetY - ag.y;
+        const adist = Math.hypot(adx, ady);
+        if (adist > 0.03) {
+          const step = Math.min(adist, 2.2 * dt);
+          ag.x += (adx / adist) * step;
+          ag.y += (ady / adist) * step;
+        } else if (!meetingCalled && Math.random() < 0.002) {
+          // Pequeno passeio ao redor da área de trabalho
+          ag.targetX = clampPos(ag.homeX + (Math.random() - 0.5) * 1.4, GRID_COLS);
+          ag.targetY = clampPos(ag.homeY + (Math.random() - 0.5) * 1.4, GRID_ROWS);
+        }
+      });
+    }
+
+    let lastTime = performance.now();
+    function renderLoop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      updateSimulation(dt);
+
+      ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+
+      for (let y = 0; y < GRID_ROWS; y++) {
+        for (let x = 0; x < GRID_COLS; x++) {
+          drawFloorTile(x, y);
+        }
+      }
+
+      // Ordenação por profundidade isométrica (x + y)
+      const renderables = [];
+      structures.forEach(s => renderables.push({ depth: s.x + s.y + 0.1, draw: () => drawStructure(s) }));
+      furniture.forEach(f => renderables.push({ depth: f.x + f.y + 0.5, draw: () => drawFurnitureItem(f) }));
+      agents.forEach(a => renderables.push({
+        depth: a.x + a.y + 0.6,
+        draw: () => drawCharacter(a.x, a.y, { name: `${a.name} (${a.role})`, shirt: a.color, skin: '#e0a980', hairStyle: 'short', hairColor: '#1f2937', pants: '#1e293b' }, false)
+      }));
+      renderables.push({
+        depth: player.x + player.y + 0.7,
+        draw: () => drawCharacter(player.x, player.y, userAvatar, true)
+      });
+
+      renderables.sort((a, b) => a.depth - b.depth).forEach(r => r.draw());
+      drawLightingOverlay();
+
+      requestAnimationFrame(renderLoop);
+    }
+    requestAnimationFrame(renderLoop);
+
+    // =========================================================================
+    // 4. INTERAÇÃO POR CLIQUE / TOQUE & MODO CONSTRUÇÃO
+    // =========================================================================
+    let lastPointer = { x: 0, y: 0 };
+
+    canvas.addEventListener('pointermove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      lastPointer = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+
+      if (buildMode && draggingFurnitureId && buildTool === 'move') {
+        const g = isoToGrid(lastPointer.x, lastPointer.y);
+        const item = furniture.find(f => f.id === draggingFurnitureId);
+        if (item) {
+          item.x = clampPos(Math.round(g.x - 0.5), GRID_COLS - 1);
+          item.y = clampPos(Math.round(g.y - 0.5), GRID_ROWS - 1);
+        }
+      }
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      lastPointer = { x: px, y: py };
+      const g = isoToGrid(px, py);
+
+      if (g.x < 0 || g.y < 0 || g.x >= GRID_COLS || g.y >= GRID_ROWS) return;
+
+      // Modo Construção
+      if (buildMode) {
+        const gx = Math.floor(g.x);
+        const gy = Math.floor(g.y);
+
+        if (buildTool === 'move') {
+          const hit = furniture.find(f => Math.hypot(f.x + 0.5 - g.x, f.y + 0.5 - g.y) < 0.9);
+          if (hit) {
+            selectedFurnitureId = hit.id;
+            draggingFurnitureId = hit.id;
+            return;
+          }
+        } else if (buildTool === 'delete') {
+          furniture = furniture.filter(f => Math.hypot(f.x + 0.5 - g.x, f.y + 0.5 - g.y) >= 0.85);
+          structures = structures.filter(s => !(Math.abs(s.x - gx) <= 0 && Math.abs(s.y - gy) <= 0));
+          persistWorld();
+          return;
+        } else if (['wall', 'door', 'window'].includes(buildTool)) {
+          const existingIdx = structures.findIndex(s => s.x === gx && s.y === gy);
+          if (existingIdx >= 0) {
+            structures.splice(existingIdx, 1);
+          } else {
+            structures.push({ id: 'st_' + Date.now(), x: gx, y: gy, type: buildTool, orient: 'h' });
+          }
+          persistWorld();
+          return;
+        }
+      }
+
+      // Verifica se clicou perto de algum agente
+      const clickedAgent = agents.find(a => Math.hypot(a.x - g.x, a.y - g.y) < 0.95);
+      player.targetX = clampPos(g.x, GRID_COLS);
+      player.targetY = clampPos(g.y, GRID_ROWS);
+
+      if (clickedAgent) {
+        handleAgentInteraction(clickedAgent);
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (draggingFurnitureId) {
+        draggingFurnitureId = null;
+        persistWorld();
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'r' && buildMode) {
+        rotateSelected();
+      }
+    });
+
+    function startDir(x, y) { dpadDir = { x, y }; }
+    function stopDir() { dpadDir = { x: 0, y: 0 }; }
+
+    function interactNearest() {
+      const nearAgent = agents.find(a => Math.hypot(a.x - player.x, a.y - player.y) < 2.2);
+      if (nearAgent) {
+        handleAgentInteraction(nearAgent);
+        return;
+      }
+
+      // Verifica se está perto da mesa do PC (Kali / Red Hat)
+      const nearPc = furniture.find(f => (f.type === 'pc' || f.label.includes('Sua Mesa')) && Math.hypot(f.x + 0.5 - player.x, f.y + 0.5 - player.y) < 2.3);
+      if (nearPc) {
+        switchTab('split');
+        document.getElementById('status-bar').textContent = 'Você sentou na sua mesa! Terminais Kali Linux e Red Hat abertos.';
+        return;
+      }
+
+      document.getElementById('status-bar').textContent = 'Chegue mais perto de um agente ou da sua mesa para interagir.';
+    }
+
+    function handleAgentInteraction(agent) {
+      if (agent.id === 'ceo') {
+        switchSideTab('ceo');
+        document.getElementById('status-bar').textContent = `Falando com o CEO ${agent.name} — confira o % de conclusão e impasses.`;
+      } else if (agent.id === 'teacher') {
+        switchSideTab('class');
+        document.getElementById('status-bar').textContent = `Entrou na sala de aula do ${agent.name}!`;
+      } else {
+        switchSideTab('team');
+        document.getElementById('status-bar').textContent = `${agent.name} (${agent.role}): "${agent.status} — pronto para sua demanda!"`;
+      }
+    }
+
+    // =========================================================================
+    // 5. MODO CONSTRUÇÃO, ILUMINAÇÃO & AVATAR
+    // =========================================================================
+    function toggleBuildMode() {
+      buildMode = !buildMode;
+      document.getElementById('build-toolbar').classList.toggle('hidden', !buildMode);
+      const btn = document.getElementById('btn-build');
+      btn.className = buildMode
+        ? 'px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold'
+        : 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium border border-slate-700';
+    }
+
+    function setBuildTool(tool) {
+      buildTool = tool;
+      ['move', 'wall', 'door', 'window', 'delete'].forEach(t => {
+        const el = document.getElementById('tool-' + t);
+        if (!el) return;
+        if (t === tool) {
+          el.className = 'px-2.5 py-1 rounded bg-amber-500 text-slate-950 text-xs font-bold';
+        } else {
+          el.className = 'px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs border border-slate-700';
+        }
+      });
+    }
+
+    function addFurniture(type) {
+      const gx = clampPos(Math.round(player.x), GRID_COLS - 1);
+      const gy = clampPos(Math.round(player.y), GRID_ROWS - 1);
+      const newItem = {
+        id: 'f_' + Date.now(),
+        type,
+        x: gx,
+        y: gy,
+        rot: 0,
+        label: type === 'pc' ? 'Terminal' : ''
+      };
+      furniture.push(newItem);
+      selectedFurnitureId = newItem.id;
+      persistWorld();
+    }
+
+    function rotateSelected() {
+      const item = furniture.find(f => f.id === selectedFurnitureId);
+      if (!item) return;
+      item.rot = (item.rot + 90) % 360;
+      persistWorld();
+    }
+
+    function resetOfficeLayout() {
+      structures = JSON.parse(JSON.stringify(defaultStructures));
+      furniture = JSON.parse(JSON.stringify(defaultFurniture));
+      persistWorld();
+    }
+
+    function persistWorld() {
+      localStorage.setItem('do_structures', JSON.stringify(structures));
+      localStorage.setItem('do_furniture', JSON.stringify(furniture));
+      broadcastState();
+    }
+
+    function setLighting(mode) {
+      lighting = mode;
+      ['day', 'sunset', 'night'].forEach(m => {
+        const btn = document.getElementById('light-' + m);
+        btn.className = (m === mode)
+          ? 'px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-medium'
+          : 'px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700';
+      });
+    }
+
+    function openAvatarModal() {
+      document.getElementById('av-name').value = userAvatar.name;
+      document.getElementById('av-skin').value = userAvatar.skin;
+      document.getElementById('av-hair-style').value = userAvatar.hairStyle;
+      document.getElementById('av-hair-color').value = userAvatar.hairColor;
+      document.getElementById('av-beard').value = userAvatar.beard;
+      document.getElementById('av-shirt').value = userAvatar.shirt;
+      document.getElementById('av-pants').value = userAvatar.pants;
+      document.getElementById('av-accessory').value = userAvatar.accessory;
+      document.getElementById('avatar-modal').classList.remove('hidden');
+    }
+
+    function closeAvatarModal() {
+      document.getElementById('avatar-modal').classList.add('hidden');
+    }
+
+    function saveAvatar() {
+      userAvatar = {
+        name: document.getElementById('av-name').value.trim() || 'Você',
+        skin: document.getElementById('av-skin').value,
+        hairStyle: document.getElementById('av-hair-style').value,
+        hairColor: document.getElementById('av-hair-color').value,
+        beard: document.getElementById('av-beard').value,
+        shirt: document.getElementById('av-shirt').value,
+        pants: document.getElementById('av-pants').value,
+        accessory: document.getElementById('av-accessory').value
+      };
+      localStorage.setItem('do_avatar', JSON.stringify(userAvatar));
+      closeAvatarModal();
+      broadcastState();
+    }
+
+    // =========================================================================
+    // 6. REUNIÃO, ORQUESTRAÇÃO DE AGENTES & IA
+    // =========================================================================
+    function convocarReuniao() {
+      meetingCalled = true;
+      switchSideTab('project');
+      const spots = [
+        { x: 6.2, y: 7.4 },
+        { x: 7.2, y: 7.1 },
+        { x: 8.2, y: 7.1 },
+        { x: 9.2, y: 7.4 },
+        { x: 7.7, y: 9.1 }
+      ];
+      agents.forEach((ag, idx) => {
+        ag.targetX = spots[idx % spots.length].x;
+        ag.targetY = spots[idx % spots.length].y;
+        ag.status = 'Na Sala de Reunião';
+      });
+      renderTeamList();
+      document.getElementById('status-bar').textContent = '🔔 Reunião convocada! Equipe reunida na sala central aguardando sua demanda.';
+      appendProjectCard('🔔 Reunião Convocada', 'Todos os especialistas estão reunidos na sala central. Digite a demanda e clique em Executar.');
+    }
+
+    async function callAI(systemPrompt, userPrompt) {
+      if (aiConfig.provider === 'ollama') {
+        const res = await fetch(`${aiConfig.ollamaUrl.replace(/\/$/, '')}/api/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: aiConfig.ollamaModel,
+            stream: false,
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userPrompt }
+            ]
+          })
+        });
+        if (!res.ok) throw new Error('Falha ao conectar no Ollama local.');
+        const data = await res.json();
+        return data.message.content;
+      }
+
+      if (aiConfig.provider === 'gemini' && aiConfig.apiKey) {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(aiConfig.apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ parts: [{ text: userPrompt }] }]
+          })
+        });
+        if (!res.ok) throw new Error('Falha na API do Gemini.');
+        const data = await res.json();
+        return data.candidates?.[0]?.content?.parts?.[0]?.text || 'Sem resposta.';
+      }
+
+      if (aiConfig.provider === 'openai' && aiConfig.apiKey) {
+        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${aiConfig.apiKey}`
+          },
+          body: JSON.stringify({
+            model: 'gpt-4o-mini',
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userPrompt }
+            ]
+          })
+        });
+        if (!res.ok) throw new Error('Falha na API da OpenAI.');
+        const data = await res.json();
+        return data.choices?.[0]?.message?.content || 'Sem resposta.';
+      }
+
+      // Simulação inteligente offline
+      await new Promise(r => setTimeout(r, 450));
+      return `[Modo Simulação] Análise concluída para: "${userPrompt.slice(0, 90)}..."\n• Escopo validado e dividido em módulos limpos.\n• Tratamento de erros e casos de borda incluídos.\n• Pronto para rodar (conecte Ollama Local, Gemini ou OpenAI em ⚙️ IA para respostas geradas por modelo externo).`;
+    }
+
+    function appendProjectCard(title, body, highlight = false) {
+      const feed = document.getElementById('project-feed');
+      const div = document.createElement('div');
+      div.className = `p-3 rounded-xl border text-xs ${highlight ? 'bg-emerald-950/30 border-emerald-500/60' : 'bg-slate-950 border-slate-800'}`;
+      div.innerHTML = `
+        <div class="font-bold ${highlight ? 'text-emerald-400' : 'text-amber-300'} mb-1">${title}</div>
+        <pre class="text-slate-200 font-sans leading-relaxed">${body.replace(/</g, '<').replace(/>/g, '>')}</pre>
+      `;
+      feed.appendChild(div);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    async function executarDemanda() {
+      const demand = document.getElementById('demand-input').value.trim();
+      if (!demand) return;
+
+      const btn = document.getElementById('btn-run-project');
+      btn.disabled = true;
+      btn.textContent = '⏳ Executando...';
+      document.getElementById('project-feed').innerHTML = '';
+
+      const pipeline = [
+        { ag: agents[1], label: '1. Helena (Arquiteta)', task: `Planeje a arquitetura para:\n${demand}` },
+        { ag: agents[2], label: '2. Lucas (Dev Sênior)', task: `Implemente a solução para:\n${demand}` },
+        { ag: agents[3], label: '3. Camila (QA & Red-Team)', task: `Audite falhas e testes para:\n${demand}` },
+        { ag: agents[0], label: '4. Marcos (CEO / Consolidação)', task: `Resuma a entrega final pronta para:\n${demand}` }
+      ];
+
+      let accumulated = '';
+      for (const step of pipeline) {
+        step.ag.status = 'Trabalhando...';
+        step.ag.targetX = step.ag.homeX;
+        step.ag.targetY = step.ag.homeY;
+        renderTeamList();
+
+        try {
+          const out = await callAI(step.ag.prompt, `${step.task}\n\nContexto anterior:\n${accumulated}`);
+          accumulated += `\n[${step.label}]: ${out}`;
+          step.ag.status = 'Concluído';
+          appendProjectCard(step.label, out, step === pipeline[pipeline.length - 1]);
+        } catch (err) {
+          step.ag.status = 'Erro de conexão';
+          appendProjectCard(step.label, `Erro: ${err.message}`);
+        }
+        renderTeamList();
+      }
+
+      ceoProgress = Math.min(100, ceoProgress + 20);
+      updateCeoUI();
+      meetingCalled = false;
+      btn.disabled = false;
+      btn.textContent = '▶️ Executar';
+    }
+
+    // =========================================================================
+    // 7. CEO, IMPASSES, SALA DE AULA & EQUIPE
+    // =========================================================================
+    function updateCeoUI() {
+      document.getElementById('ceo-progress-label').textContent = `${ceoProgress}%`;
+      document.getElementById('ceo-progress-bar').style.width = `${ceoProgress}%`;
+      document.getElementById('ceo-done').textContent = ceoProgress >= 60
+        ? 'Arquitetura aprovada, código base estruturado e revisão inicial rodada.'
+        : 'Estrutura do escritório pronta, equipe alinhada e primeiros módulos iniciados.';
+      document.getElementById('ceo-todo').textContent = ceoProgress >= 100
+        ? 'Tudo concluído e pronto para publicação!'
+        : 'Finalizar testes de integração, revisar segurança e validar versão final.';
+    }
+
+    function resolverImpasse(escolha, bonus) {
+      impasseResolved = true;
+      ceoProgress = Math.min(100, ceoProgress + bonus);
+      updateCeoUI();
+      document.getElementById('impasse-status').textContent = 'Resolvido';
+      document.getElementById('impasse-status').className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
+      document.getElementById('impasse-options').innerHTML = `<div class="text-xs text-emerald-300 font-semibold">Decisão registrada: ${escolha}. Equipe destravada!</div>`;
+      addCeoMessage('Você', `Decidi: ${escolha}`);
+      addCeoMessage('CEO Marcos', `Perfeito, chefe! Já avisei a equipe para seguir com "${escolha}". Avançamos para ${ceoProgress}% de conclusão.`);
+    }
+
+    function addCeoMessage(sender, text) {
+      const log = document.getElementById('ceo-chat-log');
+      const div = document.createElement('div');
+      div.innerHTML = `<strong class="${sender === 'Você' ? 'text-emerald-400' : 'text-amber-300'}">${sender}:</strong> <span class="text-slate-200">${text}</span>`;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function enviarChatCeo(e) {
+      e.preventDefault();
+      const input = document.getElementById('ceo-chat-input');
+      const msg = input.value.trim();
+      if (!msg) return;
+      input.value = '';
+      addCeoMessage('Você', msg);
+
+      const pendente = impasseResolved
+        ? 'Nenhum impasse pendente no momento.'
+        : 'Há um impasse pendente sobre a escolha do banco de dados logo acima.';
+
+      addCeoMessage(
+        'CEO Marcos',
+        `Estamos em ${ceoProgress}% de conclusão. Feito: estrutura e fluxo principal. Falta: testes finais e publicação. ${pendente}`
+      );
+    }
+
+    const lessons = [
+      {
+        desc: 'Crie uma função chamada `somar(a, b)` que retorne a soma de dois números.',
+        starter: 'function somar(a, b) {\n  // Escreva seu código aqui\n  return a + b;\n}'
+      },
+      {
+        desc: 'Crie uma função chamada `filtrarPares(lista)` que receba um array de números e retorne apenas os pares.',
+        starter: 'function filtrarPares(lista) {\n  return lista.filter(n => n % 2 === 0);\n}'
+      },
+      {
+        desc: 'Crie uma função chamada `senhaForte(senha)` que retorne `true` se a senha tiver 8 ou mais caracteres.',
+        starter: 'function senhaForte(senha) {\n  return typeof senha === "string" && senha.length >= 8;\n}'
+      }
+    ];
+
+    function loadLesson() {
+      const idx = Number(document.getElementById('lesson-select').value);
+      document.getElementById('lesson-desc').textContent = lessons[idx].desc;
+      document.getElementById('lesson-code').value = lessons[idx].starter;
+      document.getElementById('lesson-feedback').textContent = 'Pronto para testar seu código, aluno!';
+    }
+
+    function corrigirAula() {
+      const code = document.getElementById('lesson-code').value;
+      const fb = document.getElementById('lesson-feedback');
+      try {
+        const fn = new Function(`${code}\nreturn { somar: typeof somar !== 'undefined' ? somar : null, filtrarPares: typeof filtrarPares !== 'undefined' ? filtrarPares : null, senhaForte: typeof senhaForte !== 'undefined' ? senhaForte : null };`);
+        const exported = fn();
+        const idx = Number(document.getElementById('lesson-select').value);
+
+        if (idx === 0 && typeof exported.somar === 'function' && exported.somar(3, 7) === 10) {
+          fb.innerHTML = '<span class="text-emerald-400 font-bold">✅ Excelente!</span> O Prof. Alan validou: `somar(3, 7)` retornou `10`.';
+        } else if (idx === 1 && typeof exported.filtrarPares === 'function' && JSON.stringify(exported.filtrarPares([1, 2, 3, 4])) === '[2,4]') {
+          fb.innerHTML = '<span class="text-emerald-400 font-bold">✅ Muito bem!</span> `filtrarPares([1, 2, 3, 4])` retornou `[2, 4]`.';
+        } else if (idx === 2 && typeof exported.senhaForte === 'function' && exported.senhaForte('12345678') === true && exported.senhaForte('123') === false) {
+          fb.innerHTML = '<span class="text-emerald-400 font-bold">✅ Mandou bem!</span> Regra de senha forte validada com sucesso.';
+        } else {
+          fb.innerHTML = '<span class="text-amber-300 font-bold">💡 Dica do Prof. Alan:</span> Confira o nome da função e o retorno esperado no enunciado.';
+        }
+      } catch (err) {
+        fb.innerHTML = `<span class="text-rose-400 font-bold">❌ Erro de sintaxe:</span> ${err.message}`;
+      }
+    }
+
+    function renderTeamList() {
+      const box = document.getElementById('team-list');
+      box.innerHTML = agents.map(ag => `
+        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold text-white">${ag.name} <span class="text-slate-400 font-normal">• ${ag.role}</span></div>
+            <div class="text-[11px] text-emerald-400 mt-0.5">${ag.status}</div>
+          </div>
+          <button onclick="irAteAgente('${ag.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] border border-slate-700">
+            Ir até
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function irAteAgente(id) {
+      const ag = agents.find(a => a.id === id);
+      if (!ag) return;
+      switchTab('office');
+      player.targetX = clampPos(ag.x - 0.7, GRID_COLS);
+      player.targetY = clampPos(ag.y + 0.7, GRID_ROWS);
+      document.getElementById('status-bar').textContent = `Caminhando até ${ag.name} (${ag.role})...`;
+    }
+
+    // =========================================================================
+    // 8. ABAS, TELA DIVIDIDA, 2º MONITOR & TERMINAIS KALI / RED HAT
+    // =========================================================================
+    function switchTab(tab) {
+      const viewOffice = document.getElementById('view-office');
+      const viewTerms = document.getElementById('view-terminals');
+      const kaliBox = document.getElementById('term-kali-box');
+      const rhelBox = document.getElementById('term-rhel-box');
+
+      ['office', 'kali', 'rhel', 'split'].forEach(t => {
+        const b = document.getElementById('tab-' + t);
+        if (!b) return;
+        b.className = (t === tab)
+          ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition'
+          : 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition';
+      });
+
+      if (tab === 'office') {
+        viewOffice.classList.remove('hidden');
+        viewTerms.classList.add('hidden');
+      } else if (tab === 'kali') {
+        viewOffice.classList.add('hidden');
+        viewTerms.classList.remove('hidden');
+        kaliBox.classList.remove('hidden');
+        rhelBox.classList.add('hidden');
+      } else if (tab === 'rhel') {
+        viewOffice.classList.add('hidden');
+        viewTerms.classList.remove('hidden');
+        kaliBox.classList.add('hidden');
+        rhelBox.classList.remove('hidden');
+      } else if (tab === 'split') {
+        viewOffice.classList.remove('hidden');
+        viewTerms.classList.remove('hidden');
+        kaliBox.classList.remove('hidden');
+        rhelBox.classList.remove('hidden');
+      }
+    }
+
+    function switchSideTab(tab) {
+      ['project', 'ceo', 'class', 'team'].forEach(t => {
+        document.getElementById('panel-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('side-tab-' + t);
+        btn.className = (t === tab)
+          ? 'py-2.5 text-emerald-400 border-b-2 border-emerald-400'
+          : 'py-2.5 text-slate-400 hover:text-white';
+      });
+    }
+
+    function appendTermLine(target, text) {
+      const box = document.getElementById(target + '-output');
+      const div = document.createElement('div');
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    appendTermLine('kali', 'Kali GNU/Linux Rolling [ambiente interativo pronto]');
+    appendTermLine('rhel', 'Red Hat Enterprise Linux 9.4 (Plow) [ambiente interativo pronto]');
+
+    function runTerminalCommand(e, target) {
+      e.preventDefault();
+      const input = document.getElementById(target + '-input');
+      const cmd = input.value.trim();
+      if (!cmd) return;
+      input.value = '';
+
+      const prompt = target === 'kali' ? 'root@kali:~# ' : '[admin@rhel9 ~]$ ';
+      appendTermLine(target, prompt + cmd);
+
+      if (cmd === 'clear') {
+        document.getElementById(target + '-output').innerHTML = '';
+        return;
+      }
+
+      if (cmd === 'help') {
+        appendTermLine(target, target === 'kali'
+          ? 'Comandos disponíveis: help, whoami, ip a, nmap, uname -a, clear'
+          : 'Comandos disponíveis: help, whoami, uname -a, df -h, systemctl status, clear');
+        return;
+      }
+      if (cmd === 'whoami') {
+        appendTermLine(target, target === 'kali' ? 'root' : 'admin');
+      } else if (cmd === 'uname -a') {
+        appendTermLine(target, target === 'kali'
+          ? 'Linux kali 6.8.0-kali-amd64 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux'
+          : 'Linux rhel9-srv 5.14.0-427.el9.x86_64 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux');
+      } else if (cmd === 'ip a') {
+        appendTermLine(target, 'eth0: inet 192.168.1.50/24 brd 192.168.1.255 scope global dynamic eth0');
+      } else if (cmd.startsWith('nmap')) {
+        appendTermLine(target, 'Starting Nmap 7.94 ( https://nmap.org ) — ambiente de laboratório local simulado.');
+      } else if (cmd === 'df -h') {
+        appendTermLine(target, 'Filesystem      Size  Used Avail Use% Mounted on\n/dev/mapper/rhel-root  50G   14G   36G  28% /');
+      } else if (cmd.startsWith('systemctl')) {
+        appendTermLine(target, '● sshd.service - OpenSSH server daemon: active (running)');
+      } else {
+        appendTermLine(target, `bash: ${cmd}: comando executado no ambiente ${target.toUpperCase()}.`);
+      }
+
+      channel.postMessage({ type: 'term_cmd', target, cmd });
+    }
+
+    function openSecondMonitor() {
+      const win = window.open('', 'DevOfficeSecondMonitor', 'width=900,height=650');
+      if (!win) {
+        alert('Permita pop-ups no navegador para abrir a janela do 2º Monitor.');
+        return;
+      }
+      win.document.write(`
+        <!DOCTYPE html>
+        <html lang="pt-BR">
+        <head>
+          <meta charset="UTF-8" />
+          <title>DevOffice AI — 2º Monitor (Terminais)</title>
+          <style>
+            body { margin: 0; background: #090d16; color: #e2e8f0; font-family: monospace; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+            .box { border: 1px solid #1e293b; border-radius: 12px; padding: 12px; background: #020617; }
+            .title { font-weight: bold; margin-bottom: 8px; color: #38bdf8; }
+          </style>
+        </head>
+        <body>
+          <h3>🖥️ 2º Monitor Sincronizado — DevOffice AI</h3>
+          <div class="box">
+            <div class="title">🐉 Kali Linux</div>
+            <div id="m-kali">Aguardando comandos do monitor principal...</div>
+          </div>
+          <div class="box">
+            <div class="title" style="color:#fb7185;">🎩 Red Hat Enterprise Linux 9</div>
+            <div id="m-rhel">Aguardando comandos do monitor principal...</div>
+          </div>
+          <script>
+            const ch = new BroadcastChannel('devoffice_sync_channel');
+            ch.onmessage = (ev) => {
+              if (ev.data?.type === 'term_cmd') {
+                const el = document.getElementById(ev.data.target === 'kali' ? 'm-kali' : 'm-rhel');
+                el.innerHTML += '<div>$ ' + ev.data.cmd + '</div>';
+              }
+            };
+          <\/script>
+        </body>
+        </html>
+      `);
+      win.document.close();
+    }
+
+    function broadcastState() {
+      channel.postMessage({ type: 'state_update', avatar: userAvatar, lighting });
+    }
+
+    // =========================================================================
+    // 9. CONFIGURAÇÃO DE IA
+    // =========================================================================
+    function openAiModal() {
+      document.getElementById('ai-provider').value = aiConfig.provider;
+      document.getElementById('ollama-endpoint').value = aiConfig.ollamaUrl;
+      document.getElementById('ollama-model-name').value = aiConfig.ollamaModel;
+      document.getElementById('ai-api-key').value = aiConfig.apiKey || '';
+      toggleApiKeyField();
+      document.getElementById('ai-modal').classList.remove('hidden');
+    }
+
+    function closeAiModal() {
+      document.getElementById('ai-modal').classList.add('hidden');
+    }
+
+    function toggleApiKeyField() {
+      const p = document.getElementById('ai-provider').value;
+      document.getElementById('ollama-fields').classList.toggle('hidden', p !== 'ollama');
+      document.getElementById('cloud-key-field').classList.toggle('hidden', !(p === 'gemini' || p === 'openai'));
+    }
+
+    function saveAiConfig() {
+      aiConfig = {
+        provider: document.getElementById('ai-provider').value,
+        ollamaUrl: document.getElementById('ollama-endpoint').value.trim() || 'http://localhost:11434',
+        ollamaModel: document.getElementById('ollama-model-name').value.trim() || 'qwen2.5-coder:7b',
+        apiKey: document.getElementById('ai-api-key').value.trim()
+      };
+      localStorage.setItem('do_ai_config', JSON.stringify(aiConfig));
+
+      const badge = document.getElementById('ai-badge');
+      const labels = {
+        simulation: 'Simulação Inteligente',
+        ollama: `Ollama Local (${aiConfig.ollamaModel})`,
+        gemini: 'Google Gemini API',
+        openai: 'OpenAI API'
+      };
+      badge.textContent = labels[aiConfig.provider] || 'IA Configurada';
+      closeAiModal();
+    }
+
+    // Inicialização
+    loadLesson();
+    renderTeamList();
+    updateCeoUI();
+    saveAiConfig();
+  </script>
+</body>
+</html>
