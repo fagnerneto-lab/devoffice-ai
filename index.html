@@ -3,655 +3,1088 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DevOffice AI — Escritório Virtual (Zomboid Edition)</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>DevOffice AI — Zomboid Isometric HQ</title>
   <style>
-    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-    body {
-      margin: 0;
-      background: #070b14;
-      color: #e2e8f0;
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      overflow-x: hidden;
+    :root {
+      --bg-void: #07090d;
+      --bg-panel: rgba(14, 18, 25, 0.92);
+      --bg-panel-solid: #11161f;
+      --bg-card: #171d29;
+      --bg-input: #0b0f16;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(212, 168, 83, 0.42);
+      --text-main: #eef2f6;
+      --text-muted: #94a3b8;
+      --accent-amber: #e0a846;
+      --accent-emerald: #22c55e;
+      --accent-cyan: #38bdf8;
+      --accent-crimson: #f43f5e;
+      --accent-violet: #a855f7;
     }
-    canvas { display: block; touch-action: none; }
-    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
-    .custom-scroll::-webkit-scrollbar-track { background: #0f172a; }
-    .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
-    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #475569; }
-    pre { white-space: pre-wrap; word-break: break-word; }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    /* Layout estilo Project Zomboid: Canvas principal em tela cheia + HUD flutuante tático */
+    #app-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #161d29 0%, #090c12 72%, #05070a 100%);
+    }
+
+    #world-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      width: 100%;
+      height: 100%;
+    }
+
+    #office-pane {
+      position: relative;
+      flex: 1 1 auto;
+      height: 100%;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    #terminals-pane {
+      display: none;
+      width: 44%;
+      min-width: 340px;
+      max-width: 680px;
+      height: 100%;
+      background: rgba(9, 13, 20, 0.96);
+      border-left: 1px solid var(--border-subtle);
+      flex-direction: column;
+      gap: 10px;
+      padding: 62px 12px 12px 12px;
+      overflow-y: auto;
+      z-index: 15;
+    }
+
+    #terminals-pane.active {
+      display: flex;
+    }
+
+    #terminals-pane.fullscreen-mode {
+      width: 100%;
+      max-width: none;
+      border-left: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Barra superior compacta estilo HUD tático */
+    .hud-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+
+    .hud-cluster {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: var(--bg-panel);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 5px 8px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 6px;
+    }
+
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #d97706, #92400e);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: #fff;
+      font-weight: 900;
+      font-size: 12px;
+      display: grid;
+      place-items: center;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #f8fafc;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      color: var(--accent-amber);
+      font-weight: 600;
+      line-height: 1.1;
+    }
+
+    .hud-btn {
+      background: rgba(26, 34, 48, 0.92);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .hud-btn:hover {
+      background: rgba(39, 51, 71, 0.98);
+      border-color: rgba(226, 232, 240, 0.32);
+    }
+
+    .hud-btn.active {
+      background: rgba(224, 168, 70, 0.2);
+      border-color: var(--accent-amber);
+      color: #fde68a;
+    }
+
+    .hud-btn.primary {
+      background: linear-gradient(180deg, #eab308, #ca8a04);
+      border-color: #facc15;
+      color: #090c12;
+      font-weight: 800;
+    }
+
+    .hud-btn.primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .hud-btn.emerald {
+      background: rgba(22, 163, 74, 0.24);
+      border-color: rgba(34, 197, 94, 0.55);
+      color: #86efac;
+    }
+
+    /* Faixa de status discreta na parte inferior esquerda */
+    .hud-ticker {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 25;
+      max-width: min(540px, calc(100vw - 24px));
+      background: var(--bg-panel);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--accent-amber);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+    }
+
+    /* Gaveta lateral retrátil estilo janela tática do Zomboid */
+    #side-drawer {
+      position: fixed;
+      top: 56px;
+      right: 10px;
+      bottom: 12px;
+      width: min(410px, calc(100vw - 20px));
+      z-index: 35;
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateX(0);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    #side-drawer.collapsed {
+      transform: translateX(calc(100% + 20px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .drawer-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: rgba(8, 11, 17, 0.9);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .drawer-tab {
+      padding: 9px 6px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .drawer-tab.active {
+      color: var(--accent-amber);
+      border-bottom-color: var(--accent-amber);
+      background: rgba(224, 168, 70, 0.08);
+    }
+
+    .drawer-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .drawer-body::-webkit-scrollbar,
+    .term-log::-webkit-scrollbar,
+    .modal-box::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .drawer-body::-webkit-scrollbar-thumb,
+    .term-log::-webkit-scrollbar-thumb,
+    .modal-box::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 999px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 10px;
+      font-size: 12px;
+    }
+
+    .card.highlight {
+      border-color: rgba(34, 197, 94, 0.5);
+      background: rgba(20, 83, 45, 0.22);
+    }
+
+    .card.alert {
+      border-color: var(--border-strong);
+      background: rgba(120, 53, 15, 0.2);
+    }
+
+    label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    textarea,
+    select {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent-amber);
+    }
+
+    textarea.code-area {
+      font-family: 'Consolas', 'Fira Code', monospace;
+      color: #86efac;
+      line-height: 1.45;
+    }
+
+    .row-gap {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 9px;
+      background: #0b0f16;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      margin: 6px 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #d97706, #22c55e);
+      transition: width 0.35s ease;
+    }
+
+    /* Barra de construção flutuante */
+    #build-bar {
+      display: none;
+      position: fixed;
+      bottom: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 32;
+      background: var(--bg-panel);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 8px 10px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.72);
+      max-width: calc(100vw - 20px);
+    }
+
+    #build-bar.active {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* D-Pad para telas sensíveis ao toque */
+    #dpad {
+      display: none;
+      position: fixed;
+      bottom: 62px;
+      left: 14px;
+      z-index: 28;
+      width: 108px;
+      height: 108px;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 3px;
+      padding: 4px;
+      background: rgba(14, 18, 25, 0.78);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      #dpad { display: grid; }
+    }
+
+    #dpad button {
+      background: rgba(30, 41, 59, 0.9);
+      color: #f1f5f9;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #dpad button:active {
+      background: var(--accent-amber);
+      color: #090c12;
+    }
+
+    /* Terminais Kali & Red Hat */
+    .term-panel {
+      flex: 1 1 0;
+      min-height: 210px;
+      background: #06090f;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .term-panel.kali { border-color: rgba(56, 189, 248, 0.35); }
+    .term-panel.rhel { border-color: rgba(244, 63, 94, 0.35); }
+
+    .term-head {
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.92);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .term-log {
+      flex: 1 1 auto;
+      padding: 8px 10px;
+      font-family: 'Consolas', 'Fira Code', monospace;
+      font-size: 11.5px;
+      line-height: 1.42;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .term-form {
+      display: flex;
+      align-items: center;
+      background: #0d131f;
+      border-top: 1px solid var(--border-subtle);
+      padding: 4px 8px;
+      gap: 6px;
+    }
+
+    .term-prompt {
+      font-family: 'Consolas', monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .term-form input {
+      border: none;
+      background: transparent;
+      padding: 4px;
+      font-family: 'Consolas', monospace;
+      font-size: 11.5px;
+    }
+
+    /* Modais */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 490px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--bg-panel-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    pre.clean-pre {
+      margin: 0;
+      font-family: inherit;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.45;
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+<body>
+  <div id="app-shell">
+    <!-- HUD SUPERIOR TÁTICO -->
+    <header class="hud-top">
+      <div class="hud-cluster">
+        <div class="brand-mark">
+          <div class="brand-badge">PZ</div>
+          <div>
+            <div class="brand-title">DEVOFFICE AI</div>
+            <div class="brand-sub" id="hud-ai-label">Simulação Local</div>
+          </div>
+        </div>
 
-  <!-- TOPBAR DE NAVEGAÇÃO E ABAS -->
-  <header class="bg-slate-900/95 border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-40">
-    <div class="flex items-center gap-2.5">
-      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center font-black text-white shadow-md">
-        DO
+        <button class="hud-btn active" id="view-btn-office" onclick="setLayoutMode('office')">🏢 Escritório</button>
+        <button class="hud-btn" id="view-btn-split" onclick="setLayoutMode('split')">◫ Dividido</button>
+        <button class="hud-btn" id="view-btn-kali" onclick="setLayoutMode('kali')">🐉 Kali</button>
+        <button class="hud-btn" id="view-btn-rhel" onclick="setLayoutMode('rhel')">🎩 Red Hat</button>
       </div>
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="font-bold text-sm sm:text-base text-white">DevOffice AI</span>
-          <span id="ai-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700 font-semibold">
-            Simulação Inteligente
-          </span>
-        </div>
-        <p id="status-bar" class="text-[11px] text-slate-400">Clique no chão para andar • Clique em móveis/agentes para interagir</p>
+
+      <div class="hud-cluster">
+        <button class="hud-btn primary" onclick="callMeeting()">🔔 Reunião</button>
+        <button class="hud-btn" onclick="openModal('avatar-modal')">🧑 Avatar</button>
+        <button class="hud-btn" id="btn-build-toggle" onclick="toggleBuildMode()">🛠️ Construir</button>
+        <button class="hud-btn emerald" onclick="openSecondMonitor()">🖥️ 2º Monitor</button>
+        <button class="hud-btn" onclick="openModal('ai-modal')">⚙️ IA</button>
+        <button class="hud-btn" id="btn-drawer-toggle" onclick="toggleDrawer()">📋 Painel</button>
       </div>
-    </div>
+    </header>
 
-    <!-- ABAS DO SISTEMA -->
-    <nav class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
-      <button id="tab-office" onclick="switchTab('office')" class="px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition">
-        🏢 Escritório
-      </button>
-      <button id="tab-kali" onclick="switchTab('kali')" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
-        🐉 Kali Linux
-      </button>
-      <button id="tab-rhel" onclick="switchTab('rhel')" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
-        🎩 Red Hat
-      </button>
-      <button id="tab-split" onclick="switchTab('split')" class="hidden sm:inline-flex px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
-         split
-      </button>
-    </nav>
+    <!-- ÁREA DO MUNDO + TERMINAIS -->
+    <div id="world-stage">
+      <div id="office-pane">
+        <canvas id="iso-canvas"></canvas>
 
-    <!-- AÇÕES RÁPIDAS -->
-    <div class="flex items-center gap-1.5 flex-wrap">
-      <button onclick="convocarReuniao()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow">
-        🔔 Reunião
-      </button>
-      <button onclick="openAvatarModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium border border-slate-700">
-        🧑 Avatar
-      </button>
-      <button id="btn-build" onclick="toggleBuildMode()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium border border-slate-700">
-        🛠️ Construir
-      </button>
-      <button onclick="openSecondMonitor()" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">
-        🖥️ 2º Monitor
-      </button>
-      <button onclick="openAiModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium border border-slate-700">
-        ⚙️ IA
-      </button>
-    </div>
-  </header>
-
-  <!-- ÁREA PRINCIPAL -->
-  <main class="flex-1 flex flex-col lg:flex-row gap-3 p-3 max-w-[1600px] w-full mx-auto">
-
-    <!-- COLUNA ESQUERDA / PRINCIPAL: ESCRITÓRIO ISOMÉTRICO & TERMINAIS -->
-    <div id="left-pane" class="flex-1 flex flex-col gap-3 min-w-0">
-
-      <!-- VIEW ESCRITÓRIO -->
-      <div id="view-office" class="relative bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl flex flex-col">
-        <!-- Barra superior da planta -->
-        <div class="px-3 py-2 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex items-center gap-1.5">
-            <span class="text-slate-400 mr-1">Iluminação:</span>
-            <button onclick="setLighting('day')" id="light-day" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-medium">☀️ Dia</button>
-            <button onclick="setLighting('sunset')" id="light-sunset" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">🌇 Tarde</button>
-            <button onclick="setLighting('night')" id="light-night" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">🌙 Noite</button>
-          </div>
-          <div class="flex items-center gap-2 text-[11px] text-slate-400">
-            <span>🟢 Sua Mesa</span>
-            <span>🟡 CEO</span>
-            <span>🔵 Reunião</span>
-            <span>🟣 Aula</span>
-          </div>
+        <!-- D-Pad para telas sensíveis ao toque -->
+        <div id="dpad" aria-label="Controle direcional">
+          <div></div>
+          <button onpointerdown="setMoveVec(0,-1)" onpointerup="setMoveVec(0,0)" onpointerleave="setMoveVec(0,0)">▲</button>
+          <div></div>
+          <button onpointerdown="setMoveVec(-1,0)" onpointerup="setMoveVec(0,0)" onpointerleave="setMoveVec(0,0)">◀</button>
+          <button onclick="triggerContextAction()">E</button>
+          <button onpointerdown="setMoveVec(1,0)" onpointerup="setMoveVec(0,0)" onpointerleave="setMoveVec(0,0)">▶</button>
+          <div></div>
+          <button onpointerdown="setMoveVec(0,1)" onpointerup="setMoveVec(0,0)" onpointerleave="setMoveVec(0,0)">▼</button>
+          <div></div>
         </div>
 
-        <!-- Canvas Isométrico -->
-        <div class="relative w-full h-[430px] sm:h-[520px] bg-slate-950">
-          <canvas id="iso-canvas" class="w-full h-full"></canvas>
-
-          <!-- D-Pad para Celular / Tablet -->
-          <div id="dpad" class="absolute bottom-3 left-3 z-20 grid grid-cols-3 gap-1 w-28 h-28 bg-slate-900/75 backdrop-blur p-1.5 rounded-2xl border border-slate-700/80 sm:hidden">
-            <div></div>
-            <button onpointerdown="startDir(0,-1)" onpointerup="stopDir()" onpointerleave="stopDir()" class="bg-slate-800 active:bg-emerald-600 rounded-lg flex items-center justify-center text-sm font-bold">▲</button>
-            <div></div>
-            <button onpointerdown="startDir(-1,0)" onpointerup="stopDir()" onpointerleave="stopDir()" class="bg-slate-800 active:bg-emerald-600 rounded-lg flex items-center justify-center text-sm font-bold">◀</button>
-            <button onclick="interactNearest()" class="bg-emerald-700/80 active:bg-emerald-500 rounded-lg flex items-center justify-center text-[10px] font-bold">AÇÃO</button>
-            <button onpointerdown="startDir(1,0)" onpointerup="stopDir()" onpointerleave="stopDir()" class="bg-slate-800 active:bg-emerald-600 rounded-lg flex items-center justify-center text-sm font-bold">▶</button>
-            <div></div>
-            <button onpointerdown="startDir(0,1)" onpointerup="stopDir()" onpointerleave="stopDir()" class="bg-slate-800 active:bg-emerald-600 rounded-lg flex items-center justify-center text-sm font-bold">▼</button>
-            <div></div>
-          </div>
-
-          <!-- Botão de ação rápida no desktop/mobile -->
-          <button onclick="interactNearest()" class="absolute bottom-3 right-3 z-20 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg border border-emerald-400/30">
-            ⚡ Interagir Próximo
-          </button>
-        </div>
-
-        <!-- Barra de Modo Construção (aparece quando ativado) -->
-        <div id="build-toolbar" class="hidden p-3 bg-slate-900 border-t border-amber-500/40 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-bold text-amber-400">🛠️ MODO CONSTRUÇÃO ATIVO</span>
-            <div class="flex items-center gap-1.5">
-              <button onclick="setBuildTool('move')" id="tool-move" class="px-2.5 py-1 rounded bg-amber-500 text-slate-950 text-xs font-bold">Mover</button>
-              <button onclick="rotateSelected()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs border border-slate-700">↻ Girar (R)</button>
-              <button onclick="setBuildTool('wall')" id="tool-wall" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs border border-slate-700">+/- Parede</button>
-              <button onclick="setBuildTool('door')" id="tool-door" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs border border-slate-700">+/- Porta</button>
-              <button onclick="setBuildTool('window')" id="tool-window" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs border border-slate-700">+/- Janela</button>
-              <button onclick="setBuildTool('delete')" id="tool-delete" class="px-2.5 py-1 rounded bg-rose-950 hover:bg-rose-900 text-rose-300 text-xs border border-rose-800">🗑️ Remover</button>
-              <button onclick="resetOfficeLayout()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700">Resetar</button>
-            </div>
-          </div>
-          <div class="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-            <span class="text-slate-400 shrink-0">Adicionar móvel:</span>
-            <button onclick="addFurniture('desk')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 shrink-0">+ Mesa</button>
-            <button onclick="addFurniture('pc')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 shrink-0">+ Estação PC</button>
-            <button onclick="addFurniture('sofa')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 shrink-0">+ Sofá</button>
-            <button onclick="addFurniture('plant')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 shrink-0">+ Planta</button>
-            <button onclick="addFurniture('board')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 shrink-0">+ Lousa</button>
-          </div>
+        <!-- Barra de status inferior -->
+        <div class="hud-ticker" id="status-ticker">
+          Clique no piso para caminhar • Clique em um agente, mesa ou porta para interagir • [E] ação rápida
         </div>
       </div>
 
-      <!-- VIEW TERMINAIS (KALI LINUX & RED HAT) -->
-      <div id="view-terminals" class="hidden grid grid-cols-1 gap-3">
-        <!-- Kali Linux -->
-        <div id="term-kali-box" class="bg-slate-950 border border-cyan-800/60 rounded-2xl overflow-hidden shadow-lg">
-          <div class="px-3 py-2 bg-cyan-950/50 border-b border-cyan-900/60 flex items-center justify-between">
-            <span class="text-xs font-bold text-cyan-300">🐉 KALI LINUX — root@devoffice-kali:~#</span>
-            <span class="text-[11px] text-cyan-400/80">Digite `help`, `nmap`, `ip a`, `ls`, `clear`</span>
+      <!-- TERMINAIS KALI LINUX & RED HAT -->
+      <section id="terminals-pane">
+        <div class="term-panel kali" id="kali-card">
+          <div class="term-head">
+            <span style="color: var(--accent-cyan);">🐉 KALI LINUX — root@devoffice-kali:~#</span>
+            <span style="color: var(--text-muted); font-size: 10px;">help • nmap • ip a • uname -a • clear</span>
           </div>
-          <div id="kali-output" class="p-3 h-52 overflow-y-auto custom-scroll font-mono text-xs text-cyan-100 space-y-1"></div>
-          <form onsubmit="runTerminalCommand(event, 'kali')" class="flex border-t border-cyan-900/50 bg-slate-900">
-            <span class="px-3 py-2 font-mono text-xs text-cyan-400">root@kali:~#</span>
-            <input id="kali-input" type="text" autocomplete="off" placeholder="Digite um comando..." class="flex-1 bg-transparent px-2 py-2 font-mono text-xs text-white focus:outline-none" />
+          <div class="term-log" id="kali-log" style="color: #bae6fd;"></div>
+          <form class="term-form" onsubmit="submitTerm(event, 'kali')">
+            <span class="term-prompt" style="color: var(--accent-cyan);">root@kali:~#</span>
+            <input type="text" id="kali-cmd" autocomplete="off" placeholder="Digite um comando..." />
           </form>
         </div>
 
-        <!-- Red Hat Enterprise Linux -->
-        <div id="term-rhel-box" class="bg-slate-950 border border-rose-800/60 rounded-2xl overflow-hidden shadow-lg">
-          <div class="px-3 py-2 bg-rose-950/50 border-b border-rose-900/60 flex items-center justify-between">
-            <span class="text-xs font-bold text-rose-300">🎩 RED HAT ENTERPRISE LINUX 9 — [admin@rhel9-srv ~]$</span>
-            <span class="text-[11px] text-rose-400/80">Digite `help`, `uname -a`, `systemctl status`, `df -h`, `clear`</span>
+        <div class="term-panel rhel" id="rhel-card">
+          <div class="term-head">
+            <span style="color: var(--accent-crimson);">🎩 RED HAT ENTERPRISE LINUX 9 — [admin@rhel9 ~]$</span>
+            <span style="color: var(--text-muted); font-size: 10px;">help • df -h • systemctl • whoami • clear</span>
           </div>
-          <div id="rhel-output" class="p-3 h-52 overflow-y-auto custom-scroll font-mono text-xs text-rose-100 space-y-1"></div>
-          <form onsubmit="runTerminalCommand(event, 'rhel')" class="flex border-t border-rose-900/50 bg-slate-900">
-            <span class="px-3 py-2 font-mono text-xs text-rose-400">[admin@rhel9 ~]$</span>
-            <input id="rhel-input" type="text" autocomplete="off" placeholder="Digite um comando..." class="flex-1 bg-transparent px-2 py-2 font-mono text-xs text-white focus:outline-none" />
+          <div class="term-log" id="rhel-log" style="color: #fecdd3;"></div>
+          <form class="term-form" onsubmit="submitTerm(event, 'rhel')">
+            <span class="term-prompt" style="color: var(--accent-crimson);">[admin@rhel9 ~]$</span>
+            <input type="text" id="rhel-cmd" autocomplete="off" placeholder="Digite um comando..." />
           </form>
         </div>
+      </section>
+    </div>
+
+    <!-- BARRA FLUTUANTE DO MODO CONSTRUÇÃO -->
+    <div id="build-bar">
+      <div class="row-gap">
+        <span style="font-size: 11px; font-weight: 800; color: var(--accent-amber);">🛠️ CONSTRUÇÃO</span>
+        <button class="hud-btn active" id="btool-move" onclick="setBuildTool('move')">Mover</button>
+        <button class="hud-btn" onclick="rotateSelected()">↻ Girar [R]</button>
+        <button class="hud-btn" id="btool-wall" onclick="setBuildTool('wall')">Parede</button>
+        <button class="hud-btn" id="btool-door" onclick="setBuildTool('door')">Porta</button>
+        <button class="hud-btn" id="btool-window" onclick="setBuildTool('window')">Janela</button>
+        <button class="hud-btn" id="btool-delete" onclick="setBuildTool('delete')">🗑️ Apagar</button>
+        <button class="hud-btn" onclick="resetWorld()">Resetar</button>
+      </div>
+      <div class="row-gap">
+        <span style="font-size: 11px; color: var(--text-muted);">Mobília:</span>
+        <button class="hud-btn" onclick="spawnProp('desk')">+ Mesa</button>
+        <button class="hud-btn" onclick="spawnProp('pc')">+ PC</button>
+        <button class="hud-btn" onclick="spawnProp('sofa')">+ Sofá</button>
+        <button class="hud-btn" onclick="spawnProp('plant')">+ Planta</button>
+        <button class="hud-btn" onclick="spawnProp('board')">+ Quadro</button>
+        <span style="font-size: 11px; color: var(--text-muted); margin-left: 4px;">Luz:</span>
+        <button class="hud-btn" onclick="setTimeOfDay('day')">☀️ Dia</button>
+        <button class="hud-btn" onclick="setTimeOfDay('sunset')">🌇 Tarde</button>
+        <button class="hud-btn" onclick="setTimeOfDay('night')">🌙 Noite</button>
       </div>
     </div>
 
-    <!-- COLUNA DIREITA: PAINEL INTERATIVO (DEMANDAS, CEO, SALA DE AULA, AGENTES) -->
-    <aside class="w-full lg:w-[430px] shrink-0 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col overflow-hidden shadow-xl max-h-[82vh]">
-      <!-- Abas internas do painel lateral -->
-      <div class="grid grid-cols-4 border-b border-slate-800 bg-slate-950/70 text-[11px] font-bold">
-        <button id="side-tab-project" onclick="switchSideTab('project')" class="py-2.5 text-emerald-400 border-b-2 border-emerald-400">🚀 Projeto</button>
-        <button id="side-tab-ceo" onclick="switchSideTab('ceo')" class="py-2.5 text-slate-400 hover:text-white">👔 CEO</button>
-        <button id="side-tab-class" onclick="switchSideTab('class')" class="py-2.5 text-slate-400 hover:text-white">🎓 Aula</button>
-        <button id="side-tab-team" onclick="switchSideTab('team')" class="py-2.5 text-slate-400 hover:text-white">👥 Equipe</button>
+    <!-- GAVETA LATERAL TÁTICA -->
+    <aside id="side-drawer">
+      <div class="drawer-tabs">
+        <button class="drawer-tab active" id="dtab-project" onclick="switchDrawerTab('project')">🚀 Projeto</button>
+        <button class="drawer-tab" id="dtab-ceo" onclick="switchDrawerTab('ceo')">👔 CEO</button>
+        <button class="drawer-tab" id="dtab-class" onclick="switchDrawerTab('class')">🎓 Aula</button>
+        <button class="drawer-tab" id="dtab-team" onclick="switchDrawerTab('team')">👥 Equipe</button>
       </div>
 
-      <!-- 1. ABA PROJETO & ORQUESTRAÇÃO -->
-      <div id="panel-project" class="flex-1 flex flex-col p-3 gap-3 overflow-y-auto custom-scroll">
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Demanda para a Equipe:</label>
-          <textarea id="demand-input" rows="2" placeholder="Ex: Crie uma API em Node.js com cadastro, login JWT e testes unitários..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"></textarea>
-          <div class="flex gap-2 mt-2">
-            <button onclick="convocarReuniao()" class="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">
-              🔔 Convocar Reunião
-            </button>
-            <button onclick="executarDemanda()" id="btn-run-project" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">
-              ▶️ Executar
-            </button>
+      <!-- ABA 1: PROJETO & ORQUESTRAÇÃO -->
+      <div class="drawer-body" id="pane-project">
+        <div class="card">
+          <label for="project-prompt">Demanda do Projeto</label>
+          <textarea id="project-prompt" rows="2" placeholder="Descreva o recurso, API, bug ou auditoria de código..."></textarea>
+          <div class="row-gap" style="margin-top: 8px;">
+            <button class="hud-btn primary" style="flex: 1; justify-content: center;" onclick="callMeeting()">🔔 Convocar Reunião</button>
+            <button class="hud-btn emerald" id="btn-run-pipeline" style="flex: 1; justify-content: center;" onclick="runPipeline()">▶️ Executar Equipe</button>
           </div>
         </div>
 
-        <div id="project-feed" class="flex-1 space-y-2.5 overflow-y-auto custom-scroll pr-1">
-          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400 leading-relaxed">
-            <p class="font-bold text-white mb-1">Como funciona o escritório:</p>
-            <p>1. Clique em <strong class="text-amber-400">Reunião</strong> para chamar todos os especialistas para a sala central.</p>
-            <p>2. Escreva a tarefa e clique em <strong class="text-emerald-400">Executar</strong>.</p>
-            <p>3. Cada especialista atua na sua função e o <strong>Tech Lead</strong> consolida a entrega pronta.</p>
+        <div id="pipeline-stream" class="row-gap" style="flex-direction: column; align-items: stretch;">
+          <div class="card">
+            <strong style="color: var(--accent-amber);">Fluxo Operacional</strong>
+            <p class="clean-pre" style="color: var(--text-muted); margin-top: 4px;">1. Reúna os especialistas na sala central com <strong>Reunião</strong>.
+2. Insira a demanda e acione <strong>Executar Equipe</strong>.
+3. Arquiteta, Dev, QA/Red-Team e CEO entregam o plano e o código.</p>
           </div>
         </div>
       </div>
 
-      <!-- 2. ABA CEO (STATUS, % CONCLUSÃO E IMPASSES) -->
-      <div id="panel-ceo" class="hidden flex-1 flex flex-col p-3 gap-3 overflow-y-auto custom-scroll">
-        <div class="p-3 rounded-xl bg-amber-950/25 border border-amber-500/40">
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-xs font-bold text-amber-300">👔 CEO Marcos — Relatório Executivo</span>
-            <span id="ceo-progress-label" class="text-xs font-black text-emerald-400">35%</span>
+      <!-- ABA 2: CEO, % CONCLUSÃO E IMPASSES -->
+      <div class="drawer-body" id="pane-ceo" style="display: none;">
+        <div class="card alert">
+          <div class="row-gap" style="justify-content: space-between;">
+            <strong style="color: var(--accent-amber);">👔 CEO Marcos — Status Geral</strong>
+            <strong id="ceo-pct-text" style="color: var(--accent-emerald);">35%</strong>
           </div>
-          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mb-2">
-            <div id="ceo-progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500" style="width: 35%"></div>
+          <div class="progress-track">
+            <div class="progress-fill" id="ceo-pct-bar" style="width: 35%;"></div>
           </div>
-          <div class="text-xs space-y-1.5 text-slate-300">
-            <p><strong class="text-emerald-400">O que já foi feito:</strong> <span id="ceo-done">Estrutura inicial do escritório, definição de papéis e canais de comunicação.</span></p>
-            <p><strong class="text-amber-300">O que falta:</strong> <span id="ceo-todo">Concluir revisão de segurança, rodar bateria de testes e validar deploy.</span></p>
+          <p class="clean-pre" style="margin-top: 6px;"><strong>Concluído:</strong> <span id="ceo-done-text">Planta isométrica ativa, portas e terminais configurados.</span></p>
+          <p class="clean-pre" style="margin-top: 4px;"><strong>Pendente:</strong> <span id="ceo-todo-text">Executar ciclo completo de engenharia, testes e revisão final.</span></p>
+        </div>
+
+        <div class="card" id="ceo-blocker-card">
+          <div class="row-gap" style="justify-content: space-between; margin-bottom: 4px;">
+            <strong style="color: var(--accent-amber);">⚠️ Impasse em Aberto</strong>
+            <span id="ceo-blocker-badge" style="font-size: 10px; color: #fde68a;">Aguardando você</span>
+          </div>
+          <p class="clean-pre" id="ceo-blocker-question" style="margin-bottom: 8px;">Qual stack de persistência você aprova para o primeiro módulo?</p>
+          <div id="ceo-blocker-choices" class="row-gap" style="flex-direction: column; align-items: stretch;">
+            <button class="hud-btn" style="justify-content: flex-start;" onclick="resolveBlocker('PostgreSQL (transacional e confiável)', 20)">A) PostgreSQL (transacional e confiável)</button>
+            <button class="hud-btn" style="justify-content: flex-start;" onclick="resolveBlocker('SQLite local (rápido e zero dependência externa)', 20)">B) SQLite local (rápido e zero dependência externa)</button>
+            <button class="hud-btn" style="justify-content: flex-start;" onclick="resolveBlocker('JSON / Document store leve para prototipagem rápida', 20)">C) Document store leve para prototipagem rápida</button>
           </div>
         </div>
 
-        <!-- Impasse Pendente -->
-        <div id="ceo-impasse-box" class="p-3 rounded-xl bg-slate-950 border border-amber-500/50 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-amber-400">⚠️ Impasse Aguardando Sua Decisão</span>
-            <span id="impasse-status" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Pendente</span>
+        <div class="card" style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 8px; min-height: 140px;">
+          <div id="ceo-log" style="flex: 1 1 auto; overflow-y: auto; max-height: 170px; display: flex; flex-direction: column; gap: 6px;">
+            <div><strong style="color: var(--accent-amber);">Marcos (CEO):</strong> Pronto para alinhar prioridades, prazos e impasses do projeto.</div>
           </div>
-          <p id="impasse-question" class="text-xs text-slate-200 leading-relaxed">
-            "Chefe, qual banco de dados você quer priorizar para o módulo principal deste projeto?"
-          </p>
-          <div id="impasse-options" class="grid grid-cols-1 gap-1.5 pt-1">
-            <button onclick="resolverImpasse('PostgreSQL (Robusto e relacional)', 25)" class="text-left px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs">
-              1. PostgreSQL (Robusto e relacional)
-            </button>
-            <button onclick="resolverImpasse('SQLite / Local (Rápido e sem servidor externo)', 25)" class="text-left px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs">
-              2. SQLite / Local (Rápido e sem servidor externo)
-            </button>
-            <button onclick="resolverImpasse('MongoDB (Flexível para documentos JSON)', 25)" class="text-left px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs">
-              3. MongoDB (Flexível para documentos JSON)
-            </button>
-          </div>
+          <form class="row-gap" onsubmit="askCeo(event)">
+            <input type="text" id="ceo-input" style="flex: 1;" placeholder="Pergunte ao CEO o que falta ou o que fazer..." />
+            <button class="hud-btn primary" type="submit">Enviar</button>
+          </form>
         </div>
-
-        <!-- Chat direto com o CEO -->
-        <div id="ceo-chat-log" class="flex-1 space-y-2 bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 overflow-y-auto custom-scroll min-h-[120px] text-xs">
-          <div class="text-slate-400"><strong class="text-amber-300">CEO Marcos:</strong> Estou à disposição, chefe. Pergunte sobre o andamento ou peça para eu checar a equipe.</div>
-        </div>
-        <form onsubmit="enviarChatCeo(event)" class="flex gap-1.5">
-          <input id="ceo-chat-input" type="text" placeholder="Ex: Como está o projeto e o que falta?" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400" />
-          <button class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">Perguntar</button>
-        </form>
       </div>
 
-      <!-- 3. ABA SALA DE AULA DE PROGRAMAÇÃO -->
-      <div id="panel-class" class="hidden flex-1 flex flex-col p-3 gap-3 overflow-y-auto custom-scroll">
-        <div class="p-3 rounded-xl bg-purple-950/30 border border-purple-500/40">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-xs font-bold text-purple-300">🎓 Sala de Aula — Prof. Alan</span>
-            <select id="lesson-select" onchange="loadLesson()" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white">
-              <option value="0">Aula 1: Lógica e Funções</option>
-              <option value="1">Aula 2: Arrays e Filtros</option>
-              <option value="2">Aula 3: Validação e Segurança</option>
+      <!-- ABA 3: SALA DE AULA -->
+      <div class="drawer-body" id="pane-class" style="display: none;">
+        <div class="card">
+          <div class="row-gap" style="justify-content: space-between; margin-bottom: 6px;">
+            <strong style="color: var(--accent-violet);">🎓 Sala de Aula — Prof. Alan</strong>
+            <select id="class-lesson-select" style="width: auto;" onchange="loadLesson()">
+              <option value="0">Lição 1: Funções</option>
+              <option value="1">Lição 2: Filtragem</option>
+              <option value="2">Lição 3: Validação</option>
             </select>
           </div>
-          <p id="lesson-desc" class="text-xs text-slate-300 leading-relaxed mt-1.5"></p>
+          <p class="clean-pre" id="class-lesson-prompt" style="color: #cbd5e1;"></p>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Seu código (JavaScript):</label>
-          <textarea id="lesson-code" rows="6" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 font-mono text-xs text-emerald-300 focus:outline-none focus:border-purple-400"></textarea>
+          <label for="class-code-input">Código (JavaScript)</label>
+          <textarea id="class-code-input" class="code-area" rows="7"></textarea>
         </div>
 
-        <div class="flex gap-2">
-          <button onclick="corrigirAula()" class="flex-1 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs">
-            ✅ Testar e Corrigir com Professor
-          </button>
-        </div>
+        <button class="hud-btn" style="background: rgba(147, 51, 234, 0.25); border-color: rgba(168, 85, 247, 0.6); color: #e9d5ff; justify-content: center;" onclick="gradeLesson()">
+          ✅ Avaliar Solução
+        </button>
 
-        <div id="lesson-feedback" class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300 min-h-[80px]">
-          Escreva sua solução acima e clique em <strong class="text-purple-300">Testar e Corrigir com Professor</strong>.
+        <div class="card" id="class-feedback">
+          Escreva o código acima e clique em <strong>Avaliar Solução</strong>.
         </div>
       </div>
 
-      <!-- 4. ABA EQUIPE -->
-      <div id="panel-team" class="hidden flex-1 p-3 space-y-2.5 overflow-y-auto custom-scroll">
-        <div id="team-list" class="space-y-2"></div>
+      <!-- ABA 4: EQUIPE -->
+      <div class="drawer-body" id="pane-team" style="display: none;">
+        <div id="team-roster" class="row-gap" style="flex-direction: column; align-items: stretch;"></div>
       </div>
     </aside>
-  </main>
+  </div>
 
-  <!-- MODAL PERSONALIZAÇÃO DO AVATAR -->
-  <div id="avatar-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-4 space-y-3 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-        <h3 class="font-bold text-sm text-white">🧑 Personalizar Meu Avatar</h3>
-        <button onclick="closeAvatarModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+  <!-- MODAL: AVATAR -->
+  <div class="modal-backdrop" id="avatar-modal">
+    <div class="modal-box">
+      <div class="row-gap" style="justify-content: space-between; margin-bottom: 10px;">
+        <strong style="font-size: 13px;">🧑 Personalizar Avatar</strong>
+        <button class="hud-btn" onclick="closeModal('avatar-modal')">✕</button>
       </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+      <div class="grid-2">
         <div>
-          <label class="block text-slate-400 mb-1">Nome</label>
-          <input id="av-name" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+          <label>Nome</label>
+          <input type="text" id="cfg-av-name" />
         </div>
         <div>
-          <label class="block text-slate-400 mb-1">Tom de Pele</label>
-          <select id="av-skin" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+          <label>Pele</label>
+          <select id="cfg-av-skin">
             <option value="#f3c6a5">Claro</option>
             <option value="#e0a980">Moreno Claro</option>
-            <option value="#c6865c">Pardo / Bronzeado</option>
+            <option value="#c6865c">Bronzeado</option>
             <option value="#8d5524">Moreno Escuro</option>
-            <option value="#5c3818">Negro</option>
+            <option value="#5c3818">Escuro</option>
           </select>
         </div>
         <div>
-          <label class="block text-slate-400 mb-1">Estilo de Cabelo</label>
-          <select id="av-hair-style" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
-            <option value="short">Curto Social</option>
-            <option value="spiky">Espetado / Moderno</option>
+          <label>Cabelo</label>
+          <select id="cfg-av-hair">
+            <option value="short">Curto</option>
             <option value="long">Comprido</option>
-            <option value="bald">Careca</option>
+            <option value="bald">Raspado</option>
           </select>
         </div>
         <div>
-          <label class="block text-slate-400 mb-1">Cor do Cabelo / Barba</label>
-          <select id="av-hair-color" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+          <label>Cor do Cabelo / Barba</label>
+          <select id="cfg-av-haircolor">
             <option value="#2b1d14">Castanho Escuro</option>
-            <option value="#111111">Preto</option>
-            <option value="#6e472b">Castanho Médio</option>
+            <option value="#111827">Preto</option>
+            <option value="#6b4423">Castanho</option>
             <option value="#d4af37">Loiro</option>
             <option value="#9ca3af">Grisalho</option>
           </select>
         </div>
         <div>
-          <label class="block text-slate-400 mb-1">Barba / Bigode</label>
-          <select id="av-beard" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
-            <option value="none">Sem barba</option>
-            <option value="stubble">Barba por fazer</option>
-            <option value="full">Barba cheia</option>
-            <option value="mustache">Bigode</option>
+          <label>Barba</label>
+          <select id="cfg-av-beard">
+            <option value="none">Nenhuma</option>
+            <option value="stubble">Por fazer</option>
+            <option value="full">Cheia</option>
           </select>
         </div>
         <div>
-          <label class="block text-slate-400 mb-1">Roupa (Camisa / Jaqueta)</label>
-          <select id="av-shirt" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
-            <option value="#10b981">Camiseta Tech Verde</option>
-            <option value="#3b82f6">Blazer Azul</option>
-            <option value="#1e293b">Moletom Preto Dev</option>
-            <option value="#e11d48">Jaqueta Vermelha</option>
-            <option value="#f59e0b">Camisa Mostarda</option>
+          <label>Jaqueta / Camisa</label>
+          <select id="cfg-av-shirt">
+            <option value="#10b981">Verde Operacional</option>
+            <option value="#3b82f6">Azul Técnico</option>
+            <option value="#1e293b">Preto Tático</option>
+            <option value="#e11d48">Vermelho</option>
+            <option value="#eab308">Mostarda</option>
           </select>
         </div>
         <div>
-          <label class="block text-slate-400 mb-1">Calça</label>
-          <select id="av-pants" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
-            <option value="#1e293b">Jeans Escuro</option>
-            <option value="#334155">Cinza Chumbo</option>
-            <option value="#78350f">Sarja Marrom</option>
+          <label>Calça</label>
+          <select id="cfg-av-pants">
+            <option value="#1e293b">Escura</option>
+            <option value="#334155">Cinza</option>
+            <option value="#78350f">Cáqui / Marrom</option>
           </select>
         </div>
         <div>
-          <label class="block text-slate-400 mb-1">Acessório</label>
-          <select id="av-accessory" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+          <label>Acessório</label>
+          <select id="cfg-av-acc">
             <option value="none">Nenhum</option>
-            <option value="glasses">Óculos de Grau</option>
-            <option value="sunglasses">Óculos Escuros</option>
-            <option value="headset">Headset Gamer</option>
+            <option value="glasses">Óculos</option>
+            <option value="headset">Headset</option>
           </select>
         </div>
       </div>
-
-      <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
-        <button onclick="closeAvatarModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs">Cancelar</button>
-        <button onclick="saveAvatar()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Salvar Avatar</button>
+      <div class="row-gap" style="justify-content: flex-end; margin-top: 12px;">
+        <button class="hud-btn" onclick="closeModal('avatar-modal')">Cancelar</button>
+        <button class="hud-btn primary" onclick="saveAvatarConfig()">Salvar</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL CONFIGURAÇÃO DE IA (SIMULAÇÃO / OLLAMA LOCAL / GEMINI / OPENAI) -->
-  <div id="ai-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-4 space-y-3 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-        <h3 class="font-bold text-sm text-white">⚙️ Motor de Inteligência Artificial</h3>
-        <button onclick="closeAiModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+  <!-- MODAL: CONFIGURAÇÃO DE IA -->
+  <div class="modal-backdrop" id="ai-modal">
+    <div class="modal-box">
+      <div class="row-gap" style="justify-content: space-between; margin-bottom: 10px;">
+        <strong style="font-size: 13px;">⚙️ Motor de IA</strong>
+        <button class="hud-btn" onclick="closeModal('ai-modal')">✕</button>
       </div>
-
-      <div class="space-y-2.5 text-xs">
+      <div class="row-gap" style="flex-direction: column; align-items: stretch;">
         <div>
-          <label class="block text-slate-400 mb-1">Modo de Execução</label>
-          <select id="ai-provider" onchange="toggleApiKeyField()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
-            <option value="simulation">Simulação Inteligente (Sem custo, offline)</option>
-            <option value="ollama">IA Local Gratuita — Ollama (Sem custo)</option>
+          <label>Provedor</label>
+          <select id="cfg-ai-provider" onchange="syncAiFormVisibility()">
+            <option value="simulation">Simulação Local (sem custo)</option>
+            <option value="ollama">Ollama Local (sem custo)</option>
             <option value="gemini">Google Gemini API</option>
             <option value="openai">OpenAI API</option>
           </select>
         </div>
-
-        <div id="ollama-fields" class="hidden space-y-2">
-          <div>
-            <label class="block text-slate-400 mb-1">URL do Ollama Local</label>
-            <input id="ollama-endpoint" type="text" value="http://localhost:11434" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-emerald-300" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">Modelo</label>
-            <input id="ollama-model-name" type="text" value="qwen2.5-coder:7b" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
-          </div>
+        <div id="cfg-ollama-box" style="display: none;">
+          <label>Endpoint Ollama</label>
+          <input type="text" id="cfg-ollama-url" value="http://localhost:11434" style="margin-bottom: 8px;" />
+          <label>Modelo</label>
+          <input type="text" id="cfg-ollama-model" value="qwen2.5-coder:7b" />
         </div>
-
-        <div id="cloud-key-field" class="hidden">
-          <label class="block text-slate-400 mb-1">Chave de API (salva apenas no seu navegador)</label>
-          <input id="ai-api-key" type="password" placeholder="Cole sua chave aqui..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+        <div id="cfg-key-box" style="display: none;">
+          <label>Chave de API (apenas local no navegador)</label>
+          <input type="password" id="cfg-ai-key" placeholder="Cole sua chave..." />
         </div>
       </div>
-
-      <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
-        <button onclick="closeAiModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs">Fechar</button>
-        <button onclick="saveAiConfig()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Salvar</button>
+      <div class="row-gap" style="justify-content: flex-end; margin-top: 12px;">
+        <button class="hud-btn" onclick="closeModal('ai-modal')">Fechar</button>
+        <button class="hud-btn emerald" onclick="saveAiConfig()">Aplicar</button>
       </div>
     </div>
   </div>
 
   <script>
     // =========================================================================
-    // 1. ESTADO GLOBAL & PERSISTÊNCIA
+    // DADOS E ESTADO DO MUNDO ISOMÉTRICO (ESTILO PROJECT ZOMBOID)
     // =========================================================================
-    const GRID_COLS = 16;
-    const GRID_ROWS = 14;
-    const TILE_W = 46;
-    const TILE_H = 23;
+    const COLS = 18;
+    const ROWS = 16;
+    const TILE_W = 54;
+    const TILE_H = 27;
 
-    const channel = new BroadcastChannel('devoffice_sync_channel');
+    const syncChannel = new BroadcastChannel('devoffice_zomboid_channel');
 
-    const defaultAvatar = {
+    const initialAvatar = {
       name: 'Você',
       skin: '#e0a980',
-      hairStyle: 'short',
+      hair: 'short',
       hairColor: '#2b1d14',
       beard: 'stubble',
       shirt: '#10b981',
       pants: '#1e293b',
-      accessory: 'glasses'
+      acc: 'glasses'
     };
 
-    const defaultStructures = [
-      // Paredes internas divisórias (x, y, type: 'wall' | 'door' | 'window', orient: 'h' | 'v')
-      { id: 'w1', x: 5, y: 1, type: 'wall', orient: 'v' },
-      { id: 'w2', x: 5, y: 2, type: 'wall', orient: 'v' },
-      { id: 'w3', x: 5, y: 3, type: 'door', orient: 'v' },
-      { id: 'w4', x: 5, y: 4, type: 'wall', orient: 'v' },
+    const initialStructures = [
+      // Perímetro externo superior e esquerdo
+      { id: 'p_n1', x: 1, y: 1, type: 'wall', orient: 'h', open: false },
+      { id: 'p_n2', x: 2, y: 1, type: 'window', orient: 'h', open: false },
+      { id: 'p_n3', x: 3, y: 1, type: 'wall', orient: 'h', open: false },
+      { id: 'p_n4', x: 4, y: 1, type: 'wall', orient: 'h', open: false },
+      { id: 'p_n5', x: 5, y: 1, type: 'wall', orient: 'h', open: false },
+      { id: 'p_n6', x: 6, y: 1, type: 'window', orient: 'h', open: false },
+      { id: 'p_n7', x: 7, y: 1, type: 'wall', orient: 'h', open: false },
+      { id: 'p_n8', x: 8, y: 1, type: 'wall', orient: 'h', open: false },
+      { id: 'p_n9', x: 9, y: 1, type: 'wall', orient: 'h', open: false },
+      { id: 'p_n10', x: 10, y: 1, type: 'window', orient: 'h', open: false },
+      { id: 'p_n11', x: 11, y: 1, type: 'wall', orient: 'h', open: false },
+      { id: 'p_n12', x: 12, y: 1, type: 'wall', orient: 'h', open: false },
+      { id: 'p_n13', x: 13, y: 1, type: 'window', orient: 'h', open: false },
+      { id: 'p_n14', x: 14, y: 1, type: 'wall', orient: 'h', open: false },
+      { id: 'p_n15', x: 15, y: 1, type: 'wall', orient: 'h', open: false },
+      { id: 'p_n16', x: 16, y: 1, type: 'wall', orient: 'h', open: false },
 
-      { id: 'w5', x: 10, y: 1, type: 'wall', orient: 'v' },
-      { id: 'w6', x: 10, y: 2, type: 'window', orient: 'v' },
-      { id: 'w7', x: 10, y: 3, type: 'door', orient: 'v' },
-      { id: 'w8', x: 10, y: 4, type: 'wall', orient: 'v' },
+      { id: 'p_w1', x: 1, y: 2, type: 'wall', orient: 'v', open: false },
+      { id: 'p_w2', x: 1, y: 3, type: 'window', orient: 'v', open: false },
+      { id: 'p_w3', x: 1, y: 4, type: 'wall', orient: 'v', open: false },
+      { id: 'p_w4', x: 1, y: 5, type: 'wall', orient: 'v', open: false },
+      { id: 'p_w5', x: 1, y: 6, type: 'wall', orient: 'v', open: false },
+      { id: 'p_w6', x: 1, y: 7, type: 'wall', orient: 'v', open: false },
+      { id: 'p_w7', x: 1, y: 8, type: 'window', orient: 'v', open: false },
+      { id: 'p_w8', x: 1, y: 9, type: 'wall', orient: 'v', open: false },
+      { id: 'p_w9', x: 1, y: 10, type: 'wall', orient: 'v', open: false },
+      { id: 'p_w10', x: 1, y: 11, type: 'wall', orient: 'v', open: false },
+      { id: 'p_w11', x: 1, y: 12, type: 'wall', orient: 'v', open: false },
+      { id: 'p_w12', x: 1, y: 13, type: 'wall', orient: 'v', open: false },
+      { id: 'p_w13', x: 1, y: 14, type: 'wall', orient: 'v', open: false },
 
-      { id: 'w9', x: 1, y: 6, type: 'wall', orient: 'h' },
-      { id: 'w10', x: 2, y: 6, type: 'window', orient: 'h' },
-      { id: 'w11', x: 3, y: 6, type: 'door', orient: 'h' },
-      { id: 'w12', x: 4, y: 6, type: 'wall', orient: 'h' },
+      // Divisória Sala Dev / Operações (x=6)
+      { id: 'd1', x: 6, y: 1, type: 'wall', orient: 'v', open: false },
+      { id: 'd2', x: 6, y: 2, type: 'wall', orient: 'v', open: false },
+      { id: 'd3', x: 6, y: 3, type: 'door', orient: 'v', open: false },
+      { id: 'd4', x: 6, y: 4, type: 'wall', orient: 'v', open: false },
+      { id: 'd5', x: 6, y: 5, type: 'window', orient: 'v', open: false },
 
-      { id: 'w13', x: 11, y: 6, type: 'wall', orient: 'h' },
-      { id: 'w14', x: 12, y: 6, type: 'door', orient: 'h' },
-      { id: 'w15', x: 13, y: 6, type: 'window', orient: 'h' },
-      { id: 'w16', x: 14, y: 6, type: 'wall', orient: 'h' }
+      // Divisória Sala do CEO (x=12)
+      { id: 'd6', x: 12, y: 1, type: 'wall', orient: 'v', open: false },
+      { id: 'd7', x: 12, y: 2, type: 'wall', orient: 'v', open: false },
+      { id: 'd8', x: 12, y: 3, type: 'door', orient: 'v', open: false },
+      { id: 'd9', x: 12, y: 4, type: 'wall', orient: 'v', open: false },
+      { id: 'd10', x: 12, y: 5, type: 'window', orient: 'v', open: false },
+
+      // Divisória horizontal superior (y=6)
+      { id: 'h1', x: 2, y: 6, type: 'wall', orient: 'h', open: false },
+      { id: 'h2', x: 3, y: 6, type: 'door', orient: 'h', open: false },
+      { id: 'h3', x: 4, y: 6, type: 'wall', orient: 'h', open: false },
+      { id: 'h4', x: 8, y: 6, type: 'wall', orient: 'h', open: false },
+      { id: 'h5', x: 9, y: 6, type: 'door', orient: 'h', open: false },
+      { id: 'h6', x: 10, y: 6, type: 'wall', orient: 'h', open: false },
+      { id: 'h7', x: 13, y: 6, type: 'wall', orient: 'h', open: false },
+      { id: 'h8', x: 14, y: 6, type: 'door', orient: 'h', open: false },
+      { id: 'h9', x: 15, y: 6, type: 'wall', orient: 'h', open: false }
     ];
 
-    const defaultFurniture = [
-      // Sua sala (canto superior esquerdo)
-      { id: 'f1', type: 'desk', x: 2, y: 2, rot: 0, label: 'Sua Mesa' },
-      { id: 'f2', type: 'pc', x: 3, y: 2, rot: 0, label: 'Kali / RHEL' },
-      { id: 'f3', type: 'plant', x: 1, y: 1, rot: 0, label: '' },
+    const initialProps = [
+      // Estação do usuário (topo esquerdo)
+      { id: 'pr1', type: 'desk', x: 2.3, y: 2.2, rot: 0, tag: 'Sua Mesa' },
+      { id: 'pr2', type: 'pc', x: 3.4, y: 2.1, rot: 0, tag: 'Kali / RHEL' },
+      { id: 'pr3', type: 'plant', x: 1.4, y: 1.4, rot: 0, tag: '' },
 
-      // Sala do CEO (canto superior direito)
-      { id: 'f4', type: 'desk', x: 12, y: 2, rot: 0, label: 'Mesa CEO' },
-      { id: 'f5', type: 'sofa', x: 13, y: 4, rot: 0, label: '' },
+      // Área central de engenharia & reuniões
+      { id: 'pr4', type: 'board', x: 8.5, y: 6.3, rot: 0, tag: 'War Room' },
+      { id: 'pr5', type: 'desk', x: 7.5, y: 8.4, rot: 0, tag: 'Mesa' },
+      { id: 'pr6', type: 'desk', x: 9.0, y: 8.4, rot: 0, tag: 'Mesa' },
+      { id: 'pr7', type: 'pc', x: 8.2, y: 8.3, rot: 0, tag: '' },
 
-      // Sala de Reuniões central
-      { id: 'f6', type: 'desk', x: 7, y: 8, rot: 0, label: 'Mesa Reunião' },
-      { id: 'f7', type: 'desk', x: 8, y: 8, rot: 0, label: '' },
-      { id: 'f8', type: 'board', x: 7, y: 6.5, rot: 0, label: 'Quadro' },
+      // Sala executiva do CEO (topo direito)
+      { id: 'pr8', type: 'desk', x: 14.0, y: 2.4, rot: 0, tag: 'CEO' },
+      { id: 'pr9', type: 'sofa', x: 15.2, y: 4.1, rot: 0, tag: '' },
 
-      // Sala de Aula (inferior esquerdo)
-      { id: 'f9', type: 'board', x: 2, y: 7.5, rot: 0, label: 'Lousa Aula' },
-      { id: 'f10', type: 'desk', x: 2, y: 10, rot: 0, label: 'Carteira' },
-      { id: 'f11', type: 'desk', x: 4, y: 10, rot: 0, label: 'Carteira' },
+      // Sala de aula (inferior esquerdo)
+      { id: 'pr10', type: 'board', x: 3.2, y: 7.4, rot: 0, tag: 'Lousa' },
+      { id: 'pr11', type: 'desk', x: 2.5, y: 10.2, rot: 0, tag: '' },
+      { id: 'pr12', type: 'desk', x: 4.5, y: 10.2, rot: 0, tag: '' },
 
-      // Área de descanso / extras (inferior direito)
-      { id: 'f12', type: 'sofa', x: 12, y: 9, rot: 0, label: 'Sofá' },
-      { id: 'f13', type: 'plant', x: 14, y: 11, rot: 0, label: '' }
+      // Lounge / área externa (inferior direito)
+      { id: 'pr13', type: 'sofa', x: 13.8, y: 10.2, rot: 0, tag: 'Lounge' },
+      { id: 'pr14', type: 'plant', x: 16.0, y: 13.5, rot: 0, tag: '' }
     ];
 
-    let userAvatar = JSON.parse(localStorage.getItem('do_avatar') || 'null') || { ...defaultAvatar };
-    let structures = JSON.parse(localStorage.getItem('do_structures') || 'null') || JSON.parse(JSON.stringify(defaultStructures));
-    let furniture = JSON.parse(localStorage.getItem('do_furniture') || 'null') || JSON.parse(JSON.stringify(defaultFurniture));
-
-    let aiConfig = JSON.parse(localStorage.getItem('do_ai_config') || 'null') || {
+    let avatar = JSON.parse(localStorage.getItem('pz_do_avatar') || 'null') || { ...initialAvatar };
+    let structures = JSON.parse(localStorage.getItem('pz_do_structures') || 'null') || JSON.parse(JSON.stringify(initialStructures));
+    let props = JSON.parse(localStorage.getItem('pz_do_props') || 'null') || JSON.parse(JSON.stringify(initialProps));
+    let aiCfg = JSON.parse(localStorage.getItem('pz_do_ai') || 'null') || {
       provider: 'simulation',
       ollamaUrl: 'http://localhost:11434',
       ollamaModel: 'qwen2.5-coder:7b',
       apiKey: ''
     };
 
-    let lighting = 'day';
-    let buildMode = false;
+    let timeOfDay = 'day';
+    let buildActive = false;
     let buildTool = 'move';
-    let selectedFurnitureId = null;
-    let draggingFurnitureId = null;
+    let selectedPropId = null;
+    let draggingPropId = null;
+    let pointerPos = { x: 0, y: 0 };
 
-    let player = {
-      x: 2.5,
-      y: 3.5,
-      targetX: 2.5,
-      targetY: 3.5,
-      speed: 3.2
-    };
+    let player = { x: 3.0, y: 3.8, tx: 3.0, ty: 3.8, speed: 3.6 };
+    let moveVec = { x: 0, y: 0 };
+    let meetingMode = false;
+    let ceoPct = 35;
+    let blockerCleared = false;
 
-    let dpadDir = { x: 0, y: 0 };
-    let meetingCalled = false;
-    let ceoProgress = 35;
-    let impasseResolved = false;
+    // Câmera suave com deslocamento para o centro da cena isométrica
+    let cam = { x: 0, y: 130 };
 
-    const agents = [
+    const team = [
       {
-        id: 'ceo',
-        name: 'Marcos',
-        role: 'CEO',
-        color: '#f59e0b',
-        homeX: 12.5,
-        homeY: 3.2,
-        x: 12.5,
-        y: 3.2,
-        targetX: 12.5,
-        targetY: 3.2,
-        status: 'Na Sala Executiva',
-        prompt: 'Você é Marcos, CEO da empresa de software. Responda com clareza executiva, foco em entrega, prazos, percentuais e decisões de negócio em Português.'
+        id: 'ceo', name: 'Marcos', role: 'CEO', color: '#e0a846',
+        hx: 14.2, hy: 3.4, x: 14.2, y: 3.4, tx: 14.2, ty: 3.4,
+        state: 'Sala Executiva',
+        sys: 'Você é Marcos, CEO. Seja objetivo, pragmático e focado em entregas, prioridades e próximos passos em Português.'
       },
       {
-        id: 'arch',
-        name: 'Helena',
-        role: 'Arquiteta',
-        color: '#38bdf8',
-        homeX: 6.5,
-        homeY: 7.2,
-        x: 6.5,
-        y: 7.2,
-        targetX: 6.5,
-        targetY: 7.2,
-        status: 'Planejando Arquitetura',
-        prompt: 'Você é Helena, Arquiteta de Software Sênior. Defina estrutura, componentes, fluxo de dados e riscos técnicos em Português.'
+        id: 'arch', name: 'Helena', role: 'Arquiteta', color: '#38bdf8',
+        hx: 7.4, hy: 7.4, x: 7.4, y: 7.4, tx: 7.4, ty: 7.4,
+        state: 'Arquitetura',
+        sys: 'Você é Helena, Arquiteta de Software. Defina componentes, contratos e riscos técnicos de forma clara em Português.'
       },
       {
-        id: 'dev',
-        name: 'Lucas',
-        role: 'Dev Sênior',
-        color: '#10b981',
-        homeX: 8.5,
-        homeY: 7.2,
-        x: 8.5,
-        y: 7.2,
-        targetX: 8.5,
-        targetY: 7.2,
-        status: 'Codificando',
-        prompt: 'Você é Lucas, Desenvolvedor Sênior. Escreva código funcional, bem estruturado e pronto para produção sem placeholders em Português.'
+        id: 'dev', name: 'Lucas', role: 'Dev Sênior', color: '#22c55e',
+        hx: 9.2, hy: 7.4, x: 9.2, y: 7.4, tx: 9.2, ty: 7.4,
+        state: 'Codificando',
+        sys: 'Você é Lucas, Engenheiro de Software Sênior. Entregue soluções funcionais, limpas e diretas sem trechos incompletos em Português.'
       },
       {
-        id: 'qa',
-        name: 'Camila',
-        role: 'QA & Red-Team',
-        color: '#a855f7',
-        homeX: 9.2,
-        homeY: 8.8,
-        x: 9.2,
-        y: 8.8,
-        targetX: 9.2,
-        targetY: 8.8,
-        status: 'Auditando Falhas',
-        prompt: 'Você é Camila, QA e Red-Team. Identifique bugs, casos de borda, falhas de segurança e testes necessários em Português.'
+        id: 'qa', name: 'Camila', role: 'QA / Red-Team', color: '#a855f7',
+        hx: 9.8, hy: 9.4, x: 9.8, y: 9.4, tx: 9.8, ty: 9.4,
+        state: 'Red-Teaming',
+        sys: 'Você é Camila, especialista em QA e Red-Teaming. Aponte falhas ocultas, casos de borda, segurança e testes em Português.'
       },
       {
-        id: 'teacher',
-        name: 'Prof. Alan',
-        role: 'Professor',
-        color: '#c084fc',
-        homeX: 3.0,
-        homeY: 8.6,
-        x: 3.0,
-        y: 8.6,
-        targetX: 3.0,
-        targetY: 8.6,
-        status: 'Na Sala de Aula',
-        prompt: 'Você é o Prof. Alan, professor de programação didático, paciente e prático. Explique conceitos com exemplos claros em Português.'
+        id: 'prof', name: 'Prof. Alan', role: 'Instrutor', color: '#c084fc',
+        hx: 3.5, hy: 8.8, x: 3.5, y: 8.8, tx: 3.5, ty: 8.8,
+        state: 'Sala de Aula',
+        sys: 'Você é o Prof. Alan, instrutor técnico prático e didático em Português.'
       }
     ];
 
     // =========================================================================
-    // 2. CONVERSÃO ISOMÉTRICA & RENDERIZAÇÃO (ESTILO ZOMBOID)
+    // RENDERIZAÇÃO ISOMÉTRICA ESTILO PROJECT ZOMBOID
     // =========================================================================
     const canvas = document.getElementById('iso-canvas');
     const ctx = canvas.getContext('2d');
 
-    function resizeCanvas() {
+    function fitCanvas() {
       const rect = canvas.parentElement.getBoundingClientRect();
-      canvas.width = rect.width * window.devicePixelRatio;
-      canvas.height = rect.height * window.devicePixelRatio;
-      ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
+    window.addEventListener('resize', fitCanvas);
+    fitCanvas();
 
-    function getOrigin() {
-      const w = canvas.clientWidth;
-      return { x: w * 0.5, y: 78 };
+    function originPt() {
+      return {
+        x: canvas.clientWidth * 0.5 + cam.x,
+        y: cam.y
+      };
     }
 
-    function gridToIso(gx, gy) {
-      const o = getOrigin();
+    function toIso(gx, gy) {
+      const o = originPt();
       return {
         x: o.x + (gx - gy) * (TILE_W * 0.5),
         y: o.y + (gx + gy) * (TILE_H * 0.5)
       };
     }
 
-    function isoToGrid(sx, sy) {
-      const o = getOrigin();
+    function toGrid(sx, sy) {
+      const o = originPt();
       const dx = sx - o.x;
       const dy = sy - o.y;
-      const gx = (dx / (TILE_W * 0.5) + dy / (TILE_H * 0.5)) * 0.5;
-      const gy = (dy / (TILE_H * 0.5) - dx / (TILE_W * 0.5)) * 0.5;
-      return { x: gx, y: gy };
+      return {
+        x: (dx / (TILE_W * 0.5) + dy / (TILE_H * 0.5)) * 0.5,
+        y: (dy / (TILE_H * 0.5) - dx / (TILE_W * 0.5)) * 0.5
+      };
     }
 
-    function getZoneColor(x, y) {
-      if (x < 5 && y < 6) return '#1e3a2f';      // Sua sala (verde escuro madeira/carpete)
-      if (x >= 10 && y < 6) return '#3b2f18';    // Sala do CEO (dourado escuro)
-      if (x < 5 && y >= 6) return '#2a1d3d';     // Sala de Aula (roxo escuro)
-      if (x >= 5 && x < 10 && y >= 6 && y <= 10) return '#1a2c42'; // Reunião (azul)
-      return '#18202c';                          // Área geral / corredor
+    function tileStyle(x, y) {
+      // Fora do perímetro do prédio = asfalto/grama escura estilo Zomboid
+      if (x < 1 || x > 16 || y < 1 || y > 14) {
+        return ((x + y) % 2 === 0) ? '#0c1016' : '#0a0e13';
+      }
+      if (x <= 6 && y <= 6) return ((x + y) % 2 === 0) ? '#23312b' : '#1f2b26';       // Estação Dev
+      if (x >= 12 && y <= 6) return ((x + y) % 2 === 0) ? '#33291b' : '#2c2317';      // Sala do CEO
+      if (x <= 6 && y > 6) return ((x + y) % 2 === 0) ? '#272036' : '#221c30';       // Sala de Aula
+      if (x > 6 && x < 12 && y <= 10) return ((x + y) % 2 === 0) ? '#1e2836' : '#19222e'; // War Room / Reunião
+      return ((x + y) % 2 === 0) ? '#181e28' : '#141922';
     }
 
-    function drawFloorTile(gx, gy) {
-      const p0 = gridToIso(gx, gy);
-      const p1 = gridToIso(gx + 1, gy);
-      const p2 = gridToIso(gx + 1, gy + 1);
-      const p3 = gridToIso(gx, gy + 1);
+    function drawTile(gx, gy) {
+      const p0 = toIso(gx, gy);
+      const p1 = toIso(gx + 1, gy);
+      const p2 = toIso(gx + 1, gy + 1);
+      const p3 = toIso(gx, gy + 1);
 
       ctx.beginPath();
       ctx.moveTo(p0.x, p0.y);
@@ -660,948 +1093,921 @@
       ctx.lineTo(p3.x, p3.y);
       ctx.closePath();
 
-      ctx.fillStyle = getZoneColor(gx, gy);
+      ctx.fillStyle = tileStyle(gx, gy);
       ctx.fill();
-
-      // Textura sutil de piso tipo Zomboid
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      // Destaque da célula sob o cursor no modo construção
-      if (buildMode) {
-        const hover = isoToGrid(lastPointer.x, lastPointer.y);
-        if (Math.floor(hover.x) === gx && Math.floor(hover.y) === gy) {
-          ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+      if (buildActive) {
+        const g = toGrid(pointerPos.x, pointerPos.y);
+        if (Math.floor(g.x) === gx && Math.floor(g.y) === gy) {
+          ctx.fillStyle = 'rgba(224, 168, 70, 0.24)';
           ctx.fill();
-          ctx.strokeStyle = '#fbbf24';
+          ctx.strokeStyle = '#e0a846';
           ctx.stroke();
         }
       }
     }
 
-    function isNearPlayer(wx, wy) {
-      return Math.hypot(player.x - wx, player.y - wy) < 2.2;
+    function nearAvatar(wx, wy) {
+      return Math.hypot(player.x - wx, player.y - wy) < 2.35;
     }
 
     function drawStructure(st) {
-      const cutaway = isNearPlayer(st.x + 0.5, st.y + 0.5);
-      const alpha = cutaway ? 0.28 : 1;
-      const wallH = cutaway ? 10 : 28;
+      // Portas abertas ficam rebaixadas/translúcidas
+      if (st.type === 'door' && st.open) {
+        const p0 = toIso(st.x, st.y);
+        const p1 = st.orient === 'h' ? toIso(st.x + 1, st.y) : toIso(st.x, st.y + 1);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
 
-      const p0 = gridToIso(st.x, st.y);
-      const p1 = st.orient === 'h' ? gridToIso(st.x + 1, st.y) : gridToIso(st.x, st.y + 1);
+      // Cutaway automático estilo Project Zomboid quando o avatar se aproxima
+      const cut = nearAvatar(st.x + 0.5, st.y + 0.5);
+      const h = cut ? 11 : 34;
+      const alpha = cut ? 0.26 : 1;
+
+      const p0 = toIso(st.x, st.y);
+      const p1 = st.orient === 'h' ? toIso(st.x + 1, st.y) : toIso(st.x, st.y + 1);
 
       ctx.save();
       ctx.globalAlpha = alpha;
 
-      if (st.type === 'window') {
-        ctx.fillStyle = 'rgba(125, 211, 252, 0.45)';
-        ctx.strokeStyle = '#7dd3fc';
-      } else if (st.type === 'door') {
-        ctx.fillStyle = '#b45309';
-        ctx.strokeStyle = '#fbbf24';
-      } else {
-        ctx.fillStyle = '#475569';
-        ctx.strokeStyle = '#94a3b8';
+      // Face lateral com espessura 3D
+      let faceFill = '#334155';
+      let topStroke = '#64748b';
+      if (st.type === 'door') {
+        faceFill = '#78350f';
+        topStroke = '#f59e0b';
+      } else if (st.type === 'window') {
+        faceFill = 'rgba(56, 189, 248, 0.28)';
+        topStroke = '#7dd3fc';
       }
 
-      ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(p0.x, p0.y);
       ctx.lineTo(p1.x, p1.y);
-      ctx.lineTo(p1.x, p1.y - wallH);
-      ctx.lineTo(p0.x, p0.y - wallH);
+      ctx.lineTo(p1.x, p1.y - h);
+      ctx.lineTo(p0.x, p0.y - h);
       ctx.closePath();
+      ctx.fillStyle = faceFill;
       ctx.fill();
+      ctx.strokeStyle = topStroke;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Crista superior da parede
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y - h);
+      ctx.lineTo(p1.x, p1.y - h);
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+      ctx.lineWidth = 2;
       ctx.stroke();
 
       ctx.restore();
     }
 
-    function drawFurnitureItem(item) {
-      const pos = gridToIso(item.x + 0.5, item.y + 0.5);
-      const isSelected = selectedFurnitureId === item.id;
+    function drawProp(item) {
+      const pos = toIso(item.x + 0.5, item.y + 0.5);
+      const sel = selectedPropId === item.id;
 
       ctx.save();
       ctx.translate(pos.x, pos.y);
 
-      // Sombra
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      // Sombra no piso
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
       ctx.beginPath();
-      ctx.ellipse(0, 2, 16, 8, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 2, 18, 9, 0, 0, Math.PI * 2);
       ctx.fill();
 
       if (item.type === 'desk') {
-        ctx.fillStyle = '#92400e';
-        ctx.strokeStyle = isSelected ? '#fbbf24' : '#d97706';
-        ctx.lineWidth = isSelected ? 2 : 1;
-        ctx.fillRect(-16, -12, 32, 14);
-        ctx.strokeRect(-16, -12, 32, 14);
+        ctx.fillStyle = '#7c3f1d';
+        ctx.strokeStyle = sel ? '#facc15' : '#b45309';
+        ctx.lineWidth = sel ? 2 : 1;
+        ctx.beginPath();
+        ctx.roundRect(-18, -13, 36, 15, 3);
+        ctx.fill();
+        ctx.stroke();
       } else if (item.type === 'pc') {
         ctx.fillStyle = '#0f172a';
-        ctx.fillRect(-9, -20, 18, 11);
-        ctx.fillStyle = '#22d3ee';
-        ctx.fillRect(-7, -18, 14, 7);
+        ctx.fillRect(-10, -22, 20, 12);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-8, -20, 16, 8);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(-3, -10, 6, 3);
       } else if (item.type === 'sofa') {
-        ctx.fillStyle = '#7f1d1d';
-        ctx.strokeStyle = isSelected ? '#fbbf24' : '#ef4444';
-        ctx.lineWidth = isSelected ? 2 : 1;
+        ctx.fillStyle = '#6b1d28';
+        ctx.strokeStyle = sel ? '#facc15' : '#be123c';
+        ctx.lineWidth = sel ? 2 : 1;
         ctx.beginPath();
-        ctx.roundRect(-16, -11, 32, 14, 4);
+        ctx.roundRect(-18, -12, 36, 15, 5);
         ctx.fill();
         ctx.stroke();
       } else if (item.type === 'plant') {
-        ctx.fillStyle = '#b45309';
+        ctx.fillStyle = '#92400e';
         ctx.fillRect(-6, -5, 12, 7);
-        ctx.fillStyle = '#16a34a';
+        ctx.fillStyle = '#15803d';
         ctx.beginPath();
-        ctx.arc(0, -12, 10, 0, Math.PI * 2);
+        ctx.arc(0, -13, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.arc(-4, -15, 6, 0, Math.PI * 2);
         ctx.fill();
       } else if (item.type === 'board') {
-        ctx.fillStyle = '#f8fafc';
-        ctx.strokeStyle = '#64748b';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = '#475569';
         ctx.lineWidth = 2;
-        ctx.fillRect(-18, -26, 36, 18);
-        ctx.strokeRect(-18, -26, 36, 18);
+        ctx.fillRect(-20, -28, 40, 19);
+        ctx.strokeRect(-20, -28, 40, 19);
       }
 
-      if (item.label) {
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = 'bold 9px sans-serif';
+      if (item.tag) {
+        ctx.font = 'bold 9.5px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(item.label, 0, -28);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(item.tag, 0, -31);
       }
 
       ctx.restore();
     }
 
-    function drawCharacter(wx, wy, opts, isPlayer = false) {
-      const p = gridToIso(wx, wy);
+    function drawPawn(wx, wy, look, isUser) {
+      const p = toIso(wx, wy);
 
-      // Sombra no chão
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      // Sombra
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
       ctx.beginPath();
-      ctx.ellipse(p.x, p.y + 2, 10, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(p.x, p.y + 2, 11, 5.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Pernas / calça
-      ctx.fillStyle = opts.pants || '#1e293b';
-      ctx.fillRect(p.x - 5, p.y - 10, 4, 10);
-      ctx.fillRect(p.x + 1, p.y - 10, 4, 10);
+      // Pernas
+      ctx.fillStyle = look.pants || '#1e293b';
+      ctx.fillRect(p.x - 5, p.y - 11, 4, 11);
+      ctx.fillRect(p.x + 1, p.y - 11, 4, 11);
 
-      // Tronco / camisa
-      ctx.fillStyle = opts.shirt || '#38bdf8';
+      // Tronco
+      ctx.fillStyle = look.shirt || '#38bdf8';
       ctx.beginPath();
-      ctx.roundRect(p.x - 7, p.y - 22, 14, 13, 3);
+      ctx.roundRect(p.x - 7.5, p.y - 24, 15, 14, 3);
       ctx.fill();
 
       // Cabeça
-      ctx.fillStyle = opts.skin || '#e0a980';
+      ctx.fillStyle = look.skin || '#e0a980';
       ctx.beginPath();
-      ctx.arc(p.x, p.y - 28, 6.5, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y - 30, 6.8, 0, Math.PI * 2);
       ctx.fill();
 
-      // Barba / bigode
-      if (opts.beard && opts.beard !== 'none') {
-        ctx.fillStyle = opts.hairColor || '#2b1d14';
-        if (opts.beard === 'full') {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y - 26, 6.2, 0.1, Math.PI - 0.1);
-          ctx.fill();
-        } else if (opts.beard === 'mustache') {
-          ctx.fillRect(p.x - 4, p.y - 25.5, 8, 2);
-        } else if (opts.beard === 'stubble') {
-          ctx.globalAlpha = 0.45;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y - 26, 5.8, 0.2, Math.PI - 0.2);
-          ctx.fill();
-          ctx.globalAlpha = 1;
-        }
+      // Barba
+      if (look.beard && look.beard !== 'none') {
+        ctx.fillStyle = look.hairColor || '#2b1d14';
+        ctx.globalAlpha = look.beard === 'stubble' ? 0.42 : 0.92;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y - 28, 6.2, 0.15, Math.PI - 0.15);
+        ctx.fill();
+        ctx.globalAlpha = 1;
       }
 
       // Cabelo
-      if (opts.hairStyle && opts.hairStyle !== 'bald') {
-        ctx.fillStyle = opts.hairColor || '#2b1d14';
+      if (look.hair && look.hair !== 'bald') {
+        ctx.fillStyle = look.hairColor || '#2b1d14';
         ctx.beginPath();
-        ctx.arc(p.x, p.y - 29.5, 6.8, Math.PI, 0);
+        ctx.arc(p.x, p.y - 31.5, 7, Math.PI, 0);
         ctx.fill();
-        if (opts.hairStyle === 'long') {
-          ctx.fillRect(p.x - 7, p.y - 29, 3, 10);
-          ctx.fillRect(p.x + 4, p.y - 29, 3, 10);
+        if (look.hair === 'long') {
+          ctx.fillRect(p.x - 7.5, p.y - 31, 3, 11);
+          ctx.fillRect(p.x + 4.5, p.y - 31, 3, 11);
         }
       }
 
-      // Acessórios
-      if (opts.accessory === 'glasses' || opts.accessory === 'sunglasses') {
-        ctx.fillStyle = opts.accessory === 'sunglasses' ? '#0f172a' : 'rgba(255,255,255,0.75)';
-        ctx.fillRect(p.x - 4.5, p.y - 29.5, 3.8, 2.5);
-        ctx.fillRect(p.x + 0.7, p.y - 29.5, 3.8, 2.5);
-      } else if (opts.accessory === 'headset') {
+      // Acessório
+      if (look.acc === 'glasses') {
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
+        ctx.fillRect(p.x - 4.8, p.y - 31.5, 4, 2.5);
+        ctx.fillRect(p.x + 0.8, p.y - 31.5, 4, 2.5);
+      } else if (look.acc === 'headset') {
         ctx.strokeStyle = '#22c55e';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(p.x, p.y - 28, 7.5, Math.PI, 0);
+        ctx.arc(p.x, p.y - 30, 8, Math.PI, 0);
         ctx.stroke();
       }
 
-      // Etiqueta do nome
+      // Rótulo
       ctx.font = 'bold 10px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = isPlayer ? '#34d399' : '#f8fafc';
-      ctx.fillText(opts.name, p.x, p.y - 40);
+      ctx.fillStyle = isUser ? '#4ade80' : '#f1f5f9';
+      ctx.fillText(look.name, p.x, p.y - 43);
     }
 
-    function drawLightingOverlay() {
-      if (lighting === 'day') return;
+    function drawAtmosphere() {
+      if (timeOfDay === 'day') return;
       ctx.save();
-      ctx.fillStyle = lighting === 'sunset'
-        ? 'rgba(249, 115, 22, 0.16)'
-        : 'rgba(15, 23, 42, 0.48)';
+      ctx.fillStyle = timeOfDay === 'sunset'
+        ? 'rgba(217, 119, 6, 0.17)'
+        : 'rgba(6, 11, 22, 0.52)';
       ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
       ctx.restore();
     }
 
     // =========================================================================
-    // 3. ATUALIZAÇÃO DE MOVIMENTO & AGENTES AUTÔNOMOS
+    // SIMULAÇÃO, MOVIMENTAÇÃO E INTERAÇÃO
     // =========================================================================
-    function clampPos(val, max) {
-      return Math.max(0.6, Math.min(max - 0.6, val));
+    function clampWorld(v, max) {
+      return Math.max(0.5, Math.min(max - 0.5, v));
     }
 
-    function updateSimulation(dt) {
-      // Direcional do celular/tablet
-      if (dpadDir.x !== 0 || dpadDir.y !== 0) {
-        player.targetX = clampPos(player.targetX + dpadDir.x * player.speed * dt, GRID_COLS);
-        player.targetY = clampPos(player.targetY + dpadDir.y * player.speed * dt, GRID_ROWS);
+    function stepWorld(dt) {
+      if (moveVec.x !== 0 || moveVec.y !== 0) {
+        player.tx = clampWorld(player.tx + moveVec.x * player.speed * dt, COLS);
+        player.ty = clampWorld(player.ty + moveVec.y * player.speed * dt, ROWS);
       }
 
-      // Movimento suave do jogador
-      const dx = player.targetX - player.x;
-      const dy = player.targetY - player.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist > 0.03) {
-        const step = Math.min(dist, player.speed * dt);
-        player.x += (dx / dist) * step;
-        player.y += (dy / dist) * step;
+      const dx = player.tx - player.x;
+      const dy = player.ty - player.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 0.025) {
+        const s = Math.min(d, player.speed * dt);
+        player.x += (dx / d) * s;
+        player.y += (dy / d) * s;
       }
 
-      // Movimentação autônoma sutil dos agentes
-      agents.forEach((ag) => {
-        const adx = ag.targetX - ag.x;
-        const ady = ag.targetY - ag.y;
-        const adist = Math.hypot(adx, ady);
-        if (adist > 0.03) {
-          const step = Math.min(adist, 2.2 * dt);
-          ag.x += (adx / adist) * step;
-          ag.y += (ady / adist) * step;
-        } else if (!meetingCalled && Math.random() < 0.002) {
-          // Pequeno passeio ao redor da área de trabalho
-          ag.targetX = clampPos(ag.homeX + (Math.random() - 0.5) * 1.4, GRID_COLS);
-          ag.targetY = clampPos(ag.homeY + (Math.random() - 0.5) * 1.4, GRID_ROWS);
+      for (const ag of team) {
+        const adx = ag.tx - ag.x;
+        const ady = ag.ty - ag.y;
+        const ad = Math.hypot(adx, ady);
+        if (ad > 0.025) {
+          const s = Math.min(ad, 2.4 * dt);
+          ag.x += (adx / ad) * s;
+          ag.y += (ady / ad) * s;
+        } else if (!meetingMode && Math.random() < 0.002) {
+          ag.tx = clampWorld(ag.hx + (Math.random() - 0.5) * 1.2, COLS);
+          ag.ty = clampWorld(ag.hy + (Math.random() - 0.5) * 1.2, ROWS);
         }
-      });
+      }
     }
 
-    let lastTime = performance.now();
-    function renderLoop(now) {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
+    let prevFrame = performance.now();
+    function loopFrame(now) {
+      const dt = Math.min(0.05, (now - prevFrame) / 1000);
+      prevFrame = now;
 
-      updateSimulation(dt);
-
+      stepWorld(dt);
       ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
 
-      for (let y = 0; y < GRID_ROWS; y++) {
-        for (let x = 0; x < GRID_COLS; x++) {
-          drawFloorTile(x, y);
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          drawTile(x, y);
         }
       }
 
-      // Ordenação por profundidade isométrica (x + y)
-      const renderables = [];
-      structures.forEach(s => renderables.push({ depth: s.x + s.y + 0.1, draw: () => drawStructure(s) }));
-      furniture.forEach(f => renderables.push({ depth: f.x + f.y + 0.5, draw: () => drawFurnitureItem(f) }));
-      agents.forEach(a => renderables.push({
-        depth: a.x + a.y + 0.6,
-        draw: () => drawCharacter(a.x, a.y, { name: `${a.name} (${a.role})`, shirt: a.color, skin: '#e0a980', hairStyle: 'short', hairColor: '#1f2937', pants: '#1e293b' }, false)
-      }));
-      renderables.push({
-        depth: player.x + player.y + 0.7,
-        draw: () => drawCharacter(player.x, player.y, userAvatar, true)
+      const drawList = [];
+      for (const st of structures) {
+        drawList.push({ z: st.x + st.y + 0.1, fn: () => drawStructure(st) });
+      }
+      for (const pr of props) {
+        drawList.push({ z: pr.x + pr.y + 0.5, fn: () => drawProp(pr) });
+      }
+      for (const ag of team) {
+        drawList.push({
+          z: ag.x + ag.y + 0.6,
+          fn: () => drawPawn(ag.x, ag.y, {
+            name: `${ag.name} • ${ag.role}`,
+            shirt: ag.color,
+            skin: '#e0a980',
+            hair: 'short',
+            hairColor: '#1f2937',
+            pants: '#1e293b'
+          }, false)
+        });
+      }
+      drawList.push({
+        z: player.x + player.y + 0.7,
+        fn: () => drawPawn(player.x, player.y, avatar, true)
       });
 
-      renderables.sort((a, b) => a.depth - b.depth).forEach(r => r.draw());
-      drawLightingOverlay();
+      drawList.sort((a, b) => a.z - b.z).forEach(item => item.fn());
+      drawAtmosphere();
 
-      requestAnimationFrame(renderLoop);
+      requestAnimationFrame(loopFrame);
     }
-    requestAnimationFrame(renderLoop);
-
-    // =========================================================================
-    // 4. INTERAÇÃO POR CLIQUE / TOQUE & MODO CONSTRUÇÃO
-    // =========================================================================
-    let lastPointer = { x: 0, y: 0 };
+    requestAnimationFrame(loopFrame);
 
     canvas.addEventListener('pointermove', (e) => {
-      const rect = canvas.getBoundingClientRect();
-      lastPointer = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-
-      if (buildMode && draggingFurnitureId && buildTool === 'move') {
-        const g = isoToGrid(lastPointer.x, lastPointer.y);
-        const item = furniture.find(f => f.id === draggingFurnitureId);
-        if (item) {
-          item.x = clampPos(Math.round(g.x - 0.5), GRID_COLS - 1);
-          item.y = clampPos(Math.round(g.y - 0.5), GRID_ROWS - 1);
+      const r = canvas.getBoundingClientRect();
+      pointerPos = { x: e.clientX - r.left, y: e.clientY - r.top };
+      if (buildActive && draggingPropId && buildTool === 'move') {
+        const g = toGrid(pointerPos.x, pointerPos.y);
+        const target = props.find(p => p.id === draggingPropId);
+        if (target) {
+          target.x = clampWorld(Math.round((g.x - 0.5) * 2) * 0.5, COLS - 1);
+          target.y = clampWorld(Math.round((g.y - 0.5) * 2) * 0.5, ROWS - 1);
         }
       }
     });
 
     canvas.addEventListener('pointerdown', (e) => {
-      const rect = canvas.getBoundingClientRect();
-      const px = e.clientX - rect.left;
-      const py = e.clientY - rect.top;
-      lastPointer = { x: px, y: py };
-      const g = isoToGrid(px, py);
+      const r = canvas.getBoundingClientRect();
+      const px = e.clientX - r.left;
+      const py = e.clientY - r.top;
+      pointerPos = { x: px, y: py };
+      const g = toGrid(px, py);
+      if (g.x < 0 || g.y < 0 || g.x >= COLS || g.y >= ROWS) return;
 
-      if (g.x < 0 || g.y < 0 || g.x >= GRID_COLS || g.y >= GRID_ROWS) return;
-
-      // Modo Construção
-      if (buildMode) {
+      if (buildActive) {
         const gx = Math.floor(g.x);
         const gy = Math.floor(g.y);
-
         if (buildTool === 'move') {
-          const hit = furniture.find(f => Math.hypot(f.x + 0.5 - g.x, f.y + 0.5 - g.y) < 0.9);
+          const hit = props.find(p => Math.hypot(p.x + 0.5 - g.x, p.y + 0.5 - g.y) < 0.9);
           if (hit) {
-            selectedFurnitureId = hit.id;
-            draggingFurnitureId = hit.id;
+            selectedPropId = hit.id;
+            draggingPropId = hit.id;
             return;
           }
         } else if (buildTool === 'delete') {
-          furniture = furniture.filter(f => Math.hypot(f.x + 0.5 - g.x, f.y + 0.5 - g.y) >= 0.85);
-          structures = structures.filter(s => !(Math.abs(s.x - gx) <= 0 && Math.abs(s.y - gy) <= 0));
-          persistWorld();
+          props = props.filter(p => Math.hypot(p.x + 0.5 - g.x, p.y + 0.5 - g.y) >= 0.85);
+          structures = structures.filter(s => !(s.x === gx && s.y === gy));
+          saveWorld();
           return;
         } else if (['wall', 'door', 'window'].includes(buildTool)) {
-          const existingIdx = structures.findIndex(s => s.x === gx && s.y === gy);
-          if (existingIdx >= 0) {
-            structures.splice(existingIdx, 1);
-          } else {
-            structures.push({ id: 'st_' + Date.now(), x: gx, y: gy, type: buildTool, orient: 'h' });
-          }
-          persistWorld();
+          const idx = structures.findIndex(s => s.x === gx && s.y === gy);
+          if (idx >= 0) structures.splice(idx, 1);
+          else structures.push({ id: 'st_' + Date.now(), x: gx, y: gy, type: buildTool, orient: 'h', open: false });
+          saveWorld();
           return;
         }
       }
 
-      // Verifica se clicou perto de algum agente
-      const clickedAgent = agents.find(a => Math.hypot(a.x - g.x, a.y - g.y) < 0.95);
-      player.targetX = clampPos(g.x, GRID_COLS);
-      player.targetY = clampPos(g.y, GRID_ROWS);
+      // Alterna porta se clicou próximo a uma porta
+      const nearDoor = structures.find(s => s.type === 'door' && Math.hypot(s.x + 0.5 - g.x, s.y + 0.5 - g.y) < 0.9);
+      if (nearDoor) {
+        nearDoor.open = !nearDoor.open;
+        setTicker(`${nearDoor.open ? 'Porta aberta' : 'Porta fechada'}.`);
+        saveWorld();
+      }
 
-      if (clickedAgent) {
-        handleAgentInteraction(clickedAgent);
+      const hitAgent = team.find(a => Math.hypot(a.x - g.x, a.y - g.y) < 0.95);
+      player.tx = clampWorld(g.x, COLS);
+      player.ty = clampWorld(g.y, ROWS);
+
+      if (hitAgent) {
+        talkToAgent(hitAgent);
       }
     });
 
     window.addEventListener('pointerup', () => {
-      if (draggingFurnitureId) {
-        draggingFurnitureId = null;
-        persistWorld();
+      if (draggingPropId) {
+        draggingPropId = null;
+        saveWorld();
       }
     });
 
     window.addEventListener('keydown', (e) => {
-      if (e.key.toLowerCase() === 'r' && buildMode) {
-        rotateSelected();
-      }
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (e.key.toLowerCase() === 'r' && buildActive) rotateSelected();
+      if (e.key.toLowerCase() === 'e') triggerContextAction();
     });
 
-    function startDir(x, y) { dpadDir = { x, y }; }
-    function stopDir() { dpadDir = { x: 0, y: 0 }; }
+    function setMoveVec(x, y) { moveVec = { x, y }; }
 
-    function interactNearest() {
-      const nearAgent = agents.find(a => Math.hypot(a.x - player.x, a.y - player.y) < 2.2);
-      if (nearAgent) {
-        handleAgentInteraction(nearAgent);
+    function triggerContextAction() {
+      const ag = team.find(a => Math.hypot(a.x - player.x, a.y - player.y) < 2.2);
+      if (ag) { talkToAgent(ag); return; }
+
+      const door = structures.find(s => s.type === 'door' && Math.hypot(s.x + 0.5 - player.x, s.y + 0.5 - player.y) < 1.8);
+      if (door) {
+        door.open = !door.open;
+        setTicker(door.open ? 'Você abriu a porta.' : 'Você fechou a porta.');
+        saveWorld();
         return;
       }
 
-      // Verifica se está perto da mesa do PC (Kali / Red Hat)
-      const nearPc = furniture.find(f => (f.type === 'pc' || f.label.includes('Sua Mesa')) && Math.hypot(f.x + 0.5 - player.x, f.y + 0.5 - player.y) < 2.3);
-      if (nearPc) {
-        switchTab('split');
-        document.getElementById('status-bar').textContent = 'Você sentou na sua mesa! Terminais Kali Linux e Red Hat abertos.';
+      const pc = props.find(p => (p.type === 'pc' || p.tag === 'Sua Mesa') && Math.hypot(p.x + 0.5 - player.x, p.y + 0.5 - player.y) < 2.2);
+      if (pc) {
+        setLayoutMode('split');
+        setTicker('Sentado na estação: terminais Kali Linux e Red Hat ativos.');
         return;
       }
 
-      document.getElementById('status-bar').textContent = 'Chegue mais perto de um agente ou da sua mesa para interagir.';
+      setTicker('Nada próximo para interagir. Caminhe até um agente, porta ou sua mesa.');
     }
 
-    function handleAgentInteraction(agent) {
-      if (agent.id === 'ceo') {
-        switchSideTab('ceo');
-        document.getElementById('status-bar').textContent = `Falando com o CEO ${agent.name} — confira o % de conclusão e impasses.`;
-      } else if (agent.id === 'teacher') {
-        switchSideTab('class');
-        document.getElementById('status-bar').textContent = `Entrou na sala de aula do ${agent.name}!`;
+    function talkToAgent(ag) {
+      openDrawer();
+      if (ag.id === 'ceo') {
+        switchDrawerTab('ceo');
+        setTicker(`Conversando com ${ag.name} (CEO) — veja o percentual e os impasses.`);
+      } else if (ag.id === 'prof') {
+        switchDrawerTab('class');
+        setTicker(`Na sala de aula com ${ag.name}.`);
       } else {
-        switchSideTab('team');
-        document.getElementById('status-bar').textContent = `${agent.name} (${agent.role}): "${agent.status} — pronto para sua demanda!"`;
+        switchDrawerTab('team');
+        setTicker(`${ag.name} (${ag.role}): ${ag.state}.`);
       }
+    }
+
+    function setTicker(msg) {
+      document.getElementById('status-ticker').textContent = msg;
     }
 
     // =========================================================================
-    // 5. MODO CONSTRUÇÃO, ILUMINAÇÃO & AVATAR
+    // CONSTRUÇÃO, ILUMINAÇÃO, AVATAR E PAINEL LATERAL
     // =========================================================================
     function toggleBuildMode() {
-      buildMode = !buildMode;
-      document.getElementById('build-toolbar').classList.toggle('hidden', !buildMode);
-      const btn = document.getElementById('btn-build');
-      btn.className = buildMode
-        ? 'px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold'
-        : 'px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium border border-slate-700';
+      buildActive = !buildActive;
+      document.getElementById('build-bar').classList.toggle('active', buildActive);
+      document.getElementById('btn-build-toggle').classList.toggle('active', buildActive);
+      setTicker(buildActive ? 'Modo construção ligado: arraste móveis ou altere paredes/portas.' : 'Modo construção encerrado.');
     }
 
     function setBuildTool(tool) {
       buildTool = tool;
       ['move', 'wall', 'door', 'window', 'delete'].forEach(t => {
-        const el = document.getElementById('tool-' + t);
-        if (!el) return;
-        if (t === tool) {
-          el.className = 'px-2.5 py-1 rounded bg-amber-500 text-slate-950 text-xs font-bold';
-        } else {
-          el.className = 'px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs border border-slate-700';
-        }
+        const el = document.getElementById('btool-' + t);
+        if (el) el.classList.toggle('active', t === tool);
       });
     }
 
-    function addFurniture(type) {
-      const gx = clampPos(Math.round(player.x), GRID_COLS - 1);
-      const gy = clampPos(Math.round(player.y), GRID_ROWS - 1);
-      const newItem = {
-        id: 'f_' + Date.now(),
+    function spawnProp(type) {
+      const item = {
+        id: 'pr_' + Date.now(),
         type,
-        x: gx,
-        y: gy,
+        x: clampWorld(Math.round(player.x), COLS - 1),
+        y: clampWorld(Math.round(player.y), ROWS - 1),
         rot: 0,
-        label: type === 'pc' ? 'Terminal' : ''
+        tag: type === 'pc' ? 'Terminal' : ''
       };
-      furniture.push(newItem);
-      selectedFurnitureId = newItem.id;
-      persistWorld();
+      props.push(item);
+      selectedPropId = item.id;
+      saveWorld();
     }
 
     function rotateSelected() {
-      const item = furniture.find(f => f.id === selectedFurnitureId);
+      const item = props.find(p => p.id === selectedPropId);
       if (!item) return;
       item.rot = (item.rot + 90) % 360;
-      persistWorld();
+      saveWorld();
     }
 
-    function resetOfficeLayout() {
-      structures = JSON.parse(JSON.stringify(defaultStructures));
-      furniture = JSON.parse(JSON.stringify(defaultFurniture));
-      persistWorld();
+    function resetWorld() {
+      structures = JSON.parse(JSON.stringify(initialStructures));
+      props = JSON.parse(JSON.stringify(initialProps));
+      saveWorld();
     }
 
-    function persistWorld() {
-      localStorage.setItem('do_structures', JSON.stringify(structures));
-      localStorage.setItem('do_furniture', JSON.stringify(furniture));
-      broadcastState();
+    function saveWorld() {
+      localStorage.setItem('pz_do_structures', JSON.stringify(structures));
+      localStorage.setItem('pz_do_props', JSON.stringify(props));
+      syncChannel.postMessage({ type: 'world_sync', timeOfDay });
     }
 
-    function setLighting(mode) {
-      lighting = mode;
-      ['day', 'sunset', 'night'].forEach(m => {
-        const btn = document.getElementById('light-' + m);
-        btn.className = (m === mode)
-          ? 'px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-medium'
-          : 'px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700';
+    function setTimeOfDay(mode) {
+      timeOfDay = mode;
+      syncChannel.postMessage({ type: 'world_sync', timeOfDay });
+    }
+
+    function openDrawer() {
+      document.getElementById('side-drawer').classList.remove('collapsed');
+    }
+
+    function toggleDrawer() {
+      document.getElementById('side-drawer').classList.toggle('collapsed');
+    }
+
+    function switchDrawerTab(tab) {
+      openDrawer();
+      ['project', 'ceo', 'class', 'team'].forEach(t => {
+        document.getElementById('pane-' + t).style.display = (t === tab) ? 'flex' : 'none';
+        document.getElementById('dtab-' + t).classList.toggle('active', t === tab);
       });
     }
 
-    function openAvatarModal() {
-      document.getElementById('av-name').value = userAvatar.name;
-      document.getElementById('av-skin').value = userAvatar.skin;
-      document.getElementById('av-hair-style').value = userAvatar.hairStyle;
-      document.getElementById('av-hair-color').value = userAvatar.hairColor;
-      document.getElementById('av-beard').value = userAvatar.beard;
-      document.getElementById('av-shirt').value = userAvatar.shirt;
-      document.getElementById('av-pants').value = userAvatar.pants;
-      document.getElementById('av-accessory').value = userAvatar.accessory;
-      document.getElementById('avatar-modal').classList.remove('hidden');
+    function openModal(id) {
+      if (id === 'avatar-modal') {
+        document.getElementById('cfg-av-name').value = avatar.name;
+        document.getElementById('cfg-av-skin').value = avatar.skin;
+        document.getElementById('cfg-av-hair').value = avatar.hair;
+        document.getElementById('cfg-av-haircolor').value = avatar.hairColor;
+        document.getElementById('cfg-av-beard').value = avatar.beard;
+        document.getElementById('cfg-av-shirt').value = avatar.shirt;
+        document.getElementById('cfg-av-pants').value = avatar.pants;
+        document.getElementById('cfg-av-acc').value = avatar.acc;
+      } else if (id === 'ai-modal') {
+        document.getElementById('cfg-ai-provider').value = aiCfg.provider;
+        document.getElementById('cfg-ollama-url').value = aiCfg.ollamaUrl;
+        document.getElementById('cfg-ollama-model').value = aiCfg.ollamaModel;
+        document.getElementById('cfg-ai-key').value = aiCfg.apiKey || '';
+        syncAiFormVisibility();
+      }
+      document.getElementById(id).classList.add('open');
     }
 
-    function closeAvatarModal() {
-      document.getElementById('avatar-modal').classList.add('hidden');
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
     }
 
-    function saveAvatar() {
-      userAvatar = {
-        name: document.getElementById('av-name').value.trim() || 'Você',
-        skin: document.getElementById('av-skin').value,
-        hairStyle: document.getElementById('av-hair-style').value,
-        hairColor: document.getElementById('av-hair-color').value,
-        beard: document.getElementById('av-beard').value,
-        shirt: document.getElementById('av-shirt').value,
-        pants: document.getElementById('av-pants').value,
-        accessory: document.getElementById('av-accessory').value
+    function saveAvatarConfig() {
+      avatar = {
+        name: document.getElementById('cfg-av-name').value.trim() || 'Você',
+        skin: document.getElementById('cfg-av-skin').value,
+        hair: document.getElementById('cfg-av-hair').value,
+        hairColor: document.getElementById('cfg-av-haircolor').value,
+        beard: document.getElementById('cfg-av-beard').value,
+        shirt: document.getElementById('cfg-av-shirt').value,
+        pants: document.getElementById('cfg-av-pants').value,
+        acc: document.getElementById('cfg-av-acc').value
       };
-      localStorage.setItem('do_avatar', JSON.stringify(userAvatar));
-      closeAvatarModal();
-      broadcastState();
+      localStorage.setItem('pz_do_avatar', JSON.stringify(avatar));
+      closeModal('avatar-modal');
     }
 
     // =========================================================================
-    // 6. REUNIÃO, ORQUESTRAÇÃO DE AGENTES & IA
+    // REUNIÃO, PIPELINE DE AGENTES E IA
     // =========================================================================
-    function convocarReuniao() {
-      meetingCalled = true;
-      switchSideTab('project');
-      const spots = [
-        { x: 6.2, y: 7.4 },
-        { x: 7.2, y: 7.1 },
-        { x: 8.2, y: 7.1 },
-        { x: 9.2, y: 7.4 },
-        { x: 7.7, y: 9.1 }
+    function callMeeting() {
+      meetingMode = true;
+      switchDrawerTab('project');
+      const seats = [
+        { x: 7.2, y: 7.6 },
+        { x: 8.2, y: 7.3 },
+        { x: 9.2, y: 7.3 },
+        { x: 10.1, y: 7.8 },
+        { x: 8.7, y: 9.3 }
       ];
-      agents.forEach((ag, idx) => {
-        ag.targetX = spots[idx % spots.length].x;
-        ag.targetY = spots[idx % spots.length].y;
-        ag.status = 'Na Sala de Reunião';
+      team.forEach((ag, i) => {
+        ag.tx = seats[i % seats.length].x;
+        ag.ty = seats[i % seats.length].y;
+        ag.state = 'Em Reunião';
       });
-      renderTeamList();
-      document.getElementById('status-bar').textContent = '🔔 Reunião convocada! Equipe reunida na sala central aguardando sua demanda.';
-      appendProjectCard('🔔 Reunião Convocada', 'Todos os especialistas estão reunidos na sala central. Digite a demanda e clique em Executar.');
+      renderTeam();
+      setTicker('Equipe convocada para a sala central.');
+      appendStreamCard('🔔 Reunião', 'Especialistas posicionados na sala central. Digite a demanda e clique em Executar Equipe.');
     }
 
-    async function callAI(systemPrompt, userPrompt) {
-      if (aiConfig.provider === 'ollama') {
-        const res = await fetch(`${aiConfig.ollamaUrl.replace(/\/$/, '')}/api/chat`, {
+    function syncAiFormVisibility() {
+      const p = document.getElementById('cfg-ai-provider').value;
+      document.getElementById('cfg-ollama-box').style.display = (p === 'ollama') ? 'block' : 'none';
+      document.getElementById('cfg-key-box').style.display = (p === 'gemini' || p === 'openai') ? 'block' : 'none';
+    }
+
+    function saveAiConfig() {
+      aiCfg = {
+        provider: document.getElementById('cfg-ai-provider').value,
+        ollamaUrl: document.getElementById('cfg-ollama-url').value.trim() || 'http://localhost:11434',
+        ollamaModel: document.getElementById('cfg-ollama-model').value.trim() || 'qwen2.5-coder:7b',
+        apiKey: document.getElementById('cfg-ai-key').value.trim()
+      };
+      localStorage.setItem('pz_do_ai', JSON.stringify(aiCfg));
+      const map = {
+        simulation: 'Simulação Local',
+        ollama: `Ollama (${aiCfg.ollamaModel})`,
+        gemini: 'Gemini API',
+        openai: 'OpenAI API'
+      };
+      document.getElementById('hud-ai-label').textContent = map[aiCfg.provider] || 'IA';
+      closeModal('ai-modal');
+    }
+
+    async function invokeModel(sysPrompt, promptText) {
+      if (aiCfg.provider === 'ollama') {
+        const r = await fetch(`${aiCfg.ollamaUrl.replace(/\/$/, '')}/api/chat`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            model: aiConfig.ollamaModel,
+            model: aiCfg.ollamaModel,
             stream: false,
             messages: [
-              { role: 'system', content: systemPrompt },
-              { role: 'user', content: userPrompt }
+              { role: 'system', content: sysPrompt },
+              { role: 'user', content: promptText }
             ]
           })
         });
-        if (!res.ok) throw new Error('Falha ao conectar no Ollama local.');
-        const data = await res.json();
-        return data.message.content;
+        if (!r.ok) throw new Error('Ollama indisponível');
+        const d = await r.json();
+        return d.message.content;
       }
 
-      if (aiConfig.provider === 'gemini' && aiConfig.apiKey) {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(aiConfig.apiKey)}`, {
+      if (aiCfg.provider === 'gemini' && aiCfg.apiKey) {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(aiCfg.apiKey)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            system_instruction: { parts: [{ text: systemPrompt }] },
-            contents: [{ parts: [{ text: userPrompt }] }]
+            system_instruction: { parts: [{ text: sysPrompt }] },
+            contents: [{ parts: [{ text: promptText }] }]
           })
         });
-        if (!res.ok) throw new Error('Falha na API do Gemini.');
-        const data = await res.json();
-        return data.candidates?.[0]?.content?.parts?.[0]?.text || 'Sem resposta.';
+        if (!r.ok) throw new Error('Erro na API Gemini');
+        const d = await r.json();
+        return d.candidates?.[0]?.content?.parts?.[0]?.text || 'Sem resposta';
       }
 
-      if (aiConfig.provider === 'openai' && aiConfig.apiKey) {
-        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      if (aiCfg.provider === 'openai' && aiCfg.apiKey) {
+        const r = await fetch('https://api.openai.com/v1/chat/completions', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${aiConfig.apiKey}`
+            'Authorization': `Bearer ${aiCfg.apiKey}`
           },
           body: JSON.stringify({
             model: 'gpt-4o-mini',
             messages: [
-              { role: 'system', content: systemPrompt },
-              { role: 'user', content: userPrompt }
+              { role: 'system', content: sysPrompt },
+              { role: 'user', content: promptText }
             ]
           })
         });
-        if (!res.ok) throw new Error('Falha na API da OpenAI.');
-        const data = await res.json();
-        return data.choices?.[0]?.message?.content || 'Sem resposta.';
+        if (!r.ok) throw new Error('Erro na API OpenAI');
+        const d = await r.json();
+        return d.choices?.[0]?.message?.content || 'Sem resposta';
       }
 
-      // Simulação inteligente offline
-      await new Promise(r => setTimeout(r, 450));
-      return `[Modo Simulação] Análise concluída para: "${userPrompt.slice(0, 90)}..."\n• Escopo validado e dividido em módulos limpos.\n• Tratamento de erros e casos de borda incluídos.\n• Pronto para rodar (conecte Ollama Local, Gemini ou OpenAI em ⚙️ IA para respostas geradas por modelo externo).`;
+      await new Promise(res => setTimeout(res, 380));
+      return `[Simulação] Demanda processada: "${promptText.slice(0, 80)}"
+• Escopo e módulos definidos.
+• Casos de borda e testes mapeados.
+• Configure Ollama Local, Gemini ou OpenAI em ⚙️ IA para respostas externas.`;
     }
 
-    function appendProjectCard(title, body, highlight = false) {
-      const feed = document.getElementById('project-feed');
+    function appendStreamCard(title, content, isFinal = false) {
+      const box = document.getElementById('pipeline-stream');
       const div = document.createElement('div');
-      div.className = `p-3 rounded-xl border text-xs ${highlight ? 'bg-emerald-950/30 border-emerald-500/60' : 'bg-slate-950 border-slate-800'}`;
-      div.innerHTML = `
-        <div class="font-bold ${highlight ? 'text-emerald-400' : 'text-amber-300'} mb-1">${title}</div>
-        <pre class="text-slate-200 font-sans leading-relaxed">${body.replace(/</g, '<').replace(/>/g, '>')}</pre>
-      `;
-      feed.appendChild(div);
-      feed.scrollTop = feed.scrollHeight;
-    }
-
-    async function executarDemanda() {
-      const demand = document.getElementById('demand-input').value.trim();
-      if (!demand) return;
-
-      const btn = document.getElementById('btn-run-project');
-      btn.disabled = true;
-      btn.textContent = '⏳ Executando...';
-      document.getElementById('project-feed').innerHTML = '';
-
-      const pipeline = [
-        { ag: agents[1], label: '1. Helena (Arquiteta)', task: `Planeje a arquitetura para:\n${demand}` },
-        { ag: agents[2], label: '2. Lucas (Dev Sênior)', task: `Implemente a solução para:\n${demand}` },
-        { ag: agents[3], label: '3. Camila (QA & Red-Team)', task: `Audite falhas e testes para:\n${demand}` },
-        { ag: agents[0], label: '4. Marcos (CEO / Consolidação)', task: `Resuma a entrega final pronta para:\n${demand}` }
-      ];
-
-      let accumulated = '';
-      for (const step of pipeline) {
-        step.ag.status = 'Trabalhando...';
-        step.ag.targetX = step.ag.homeX;
-        step.ag.targetY = step.ag.homeY;
-        renderTeamList();
-
-        try {
-          const out = await callAI(step.ag.prompt, `${step.task}\n\nContexto anterior:\n${accumulated}`);
-          accumulated += `\n[${step.label}]: ${out}`;
-          step.ag.status = 'Concluído';
-          appendProjectCard(step.label, out, step === pipeline[pipeline.length - 1]);
-        } catch (err) {
-          step.ag.status = 'Erro de conexão';
-          appendProjectCard(step.label, `Erro: ${err.message}`);
-        }
-        renderTeamList();
-      }
-
-      ceoProgress = Math.min(100, ceoProgress + 20);
-      updateCeoUI();
-      meetingCalled = false;
-      btn.disabled = false;
-      btn.textContent = '▶️ Executar';
-    }
-
-    // =========================================================================
-    // 7. CEO, IMPASSES, SALA DE AULA & EQUIPE
-    // =========================================================================
-    function updateCeoUI() {
-      document.getElementById('ceo-progress-label').textContent = `${ceoProgress}%`;
-      document.getElementById('ceo-progress-bar').style.width = `${ceoProgress}%`;
-      document.getElementById('ceo-done').textContent = ceoProgress >= 60
-        ? 'Arquitetura aprovada, código base estruturado e revisão inicial rodada.'
-        : 'Estrutura do escritório pronta, equipe alinhada e primeiros módulos iniciados.';
-      document.getElementById('ceo-todo').textContent = ceoProgress >= 100
-        ? 'Tudo concluído e pronto para publicação!'
-        : 'Finalizar testes de integração, revisar segurança e validar versão final.';
-    }
-
-    function resolverImpasse(escolha, bonus) {
-      impasseResolved = true;
-      ceoProgress = Math.min(100, ceoProgress + bonus);
-      updateCeoUI();
-      document.getElementById('impasse-status').textContent = 'Resolvido';
-      document.getElementById('impasse-status').className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
-      document.getElementById('impasse-options').innerHTML = `<div class="text-xs text-emerald-300 font-semibold">Decisão registrada: ${escolha}. Equipe destravada!</div>`;
-      addCeoMessage('Você', `Decidi: ${escolha}`);
-      addCeoMessage('CEO Marcos', `Perfeito, chefe! Já avisei a equipe para seguir com "${escolha}". Avançamos para ${ceoProgress}% de conclusão.`);
-    }
-
-    function addCeoMessage(sender, text) {
-      const log = document.getElementById('ceo-chat-log');
-      const div = document.createElement('div');
-      div.innerHTML = `<strong class="${sender === 'Você' ? 'text-emerald-400' : 'text-amber-300'}">${sender}:</strong> <span class="text-slate-200">${text}</span>`;
-      log.appendChild(div);
-      log.scrollTop = log.scrollHeight;
-    }
-
-    function enviarChatCeo(e) {
-      e.preventDefault();
-      const input = document.getElementById('ceo-chat-input');
-      const msg = input.value.trim();
-      if (!msg) return;
-      input.value = '';
-      addCeoMessage('Você', msg);
-
-      const pendente = impasseResolved
-        ? 'Nenhum impasse pendente no momento.'
-        : 'Há um impasse pendente sobre a escolha do banco de dados logo acima.';
-
-      addCeoMessage(
-        'CEO Marcos',
-        `Estamos em ${ceoProgress}% de conclusão. Feito: estrutura e fluxo principal. Falta: testes finais e publicação. ${pendente}`
-      );
-    }
-
-    const lessons = [
-      {
-        desc: 'Crie uma função chamada `somar(a, b)` que retorne a soma de dois números.',
-        starter: 'function somar(a, b) {\n  // Escreva seu código aqui\n  return a + b;\n}'
-      },
-      {
-        desc: 'Crie uma função chamada `filtrarPares(lista)` que receba um array de números e retorne apenas os pares.',
-        starter: 'function filtrarPares(lista) {\n  return lista.filter(n => n % 2 === 0);\n}'
-      },
-      {
-        desc: 'Crie uma função chamada `senhaForte(senha)` que retorne `true` se a senha tiver 8 ou mais caracteres.',
-        starter: 'function senhaForte(senha) {\n  return typeof senha === "string" && senha.length >= 8;\n}'
-      }
-    ];
-
-    function loadLesson() {
-      const idx = Number(document.getElementById('lesson-select').value);
-      document.getElementById('lesson-desc').textContent = lessons[idx].desc;
-      document.getElementById('lesson-code').value = lessons[idx].starter;
-      document.getElementById('lesson-feedback').textContent = 'Pronto para testar seu código, aluno!';
-    }
-
-    function corrigirAula() {
-      const code = document.getElementById('lesson-code').value;
-      const fb = document.getElementById('lesson-feedback');
-      try {
-        const fn = new Function(`${code}\nreturn { somar: typeof somar !== 'undefined' ? somar : null, filtrarPares: typeof filtrarPares !== 'undefined' ? filtrarPares : null, senhaForte: typeof senhaForte !== 'undefined' ? senhaForte : null };`);
-        const exported = fn();
-        const idx = Number(document.getElementById('lesson-select').value);
-
-        if (idx === 0 && typeof exported.somar === 'function' && exported.somar(3, 7) === 10) {
-          fb.innerHTML = '<span class="text-emerald-400 font-bold">✅ Excelente!</span> O Prof. Alan validou: `somar(3, 7)` retornou `10`.';
-        } else if (idx === 1 && typeof exported.filtrarPares === 'function' && JSON.stringify(exported.filtrarPares([1, 2, 3, 4])) === '[2,4]') {
-          fb.innerHTML = '<span class="text-emerald-400 font-bold">✅ Muito bem!</span> `filtrarPares([1, 2, 3, 4])` retornou `[2, 4]`.';
-        } else if (idx === 2 && typeof exported.senhaForte === 'function' && exported.senhaForte('12345678') === true && exported.senhaForte('123') === false) {
-          fb.innerHTML = '<span class="text-emerald-400 font-bold">✅ Mandou bem!</span> Regra de senha forte validada com sucesso.';
-        } else {
-          fb.innerHTML = '<span class="text-amber-300 font-bold">💡 Dica do Prof. Alan:</span> Confira o nome da função e o retorno esperado no enunciado.';
-        }
-      } catch (err) {
-        fb.innerHTML = `<span class="text-rose-400 font-bold">❌ Erro de sintaxe:</span> ${err.message}`;
-      }
-    }
-
-    function renderTeamList() {
-      const box = document.getElementById('team-list');
-      box.innerHTML = agents.map(ag => `
-        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
-          <div>
-            <div class="text-xs font-bold text-white">${ag.name} <span class="text-slate-400 font-normal">• ${ag.role}</span></div>
-            <div class="text-[11px] text-emerald-400 mt-0.5">${ag.status}</div>
-          </div>
-          <button onclick="irAteAgente('${ag.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] border border-slate-700">
-            Ir até
-          </button>
-        </div>
-      `).join('');
-    }
-
-    function irAteAgente(id) {
-      const ag = agents.find(a => a.id === id);
-      if (!ag) return;
-      switchTab('office');
-      player.targetX = clampPos(ag.x - 0.7, GRID_COLS);
-      player.targetY = clampPos(ag.y + 0.7, GRID_ROWS);
-      document.getElementById('status-bar').textContent = `Caminhando até ${ag.name} (${ag.role})...`;
-    }
-
-    // =========================================================================
-    // 8. ABAS, TELA DIVIDIDA, 2º MONITOR & TERMINAIS KALI / RED HAT
-    // =========================================================================
-    function switchTab(tab) {
-      const viewOffice = document.getElementById('view-office');
-      const viewTerms = document.getElementById('view-terminals');
-      const kaliBox = document.getElementById('term-kali-box');
-      const rhelBox = document.getElementById('term-rhel-box');
-
-      ['office', 'kali', 'rhel', 'split'].forEach(t => {
-        const b = document.getElementById('tab-' + t);
-        if (!b) return;
-        b.className = (t === tab)
-          ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition'
-          : 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition';
-      });
-
-      if (tab === 'office') {
-        viewOffice.classList.remove('hidden');
-        viewTerms.classList.add('hidden');
-      } else if (tab === 'kali') {
-        viewOffice.classList.add('hidden');
-        viewTerms.classList.remove('hidden');
-        kaliBox.classList.remove('hidden');
-        rhelBox.classList.add('hidden');
-      } else if (tab === 'rhel') {
-        viewOffice.classList.add('hidden');
-        viewTerms.classList.remove('hidden');
-        kaliBox.classList.add('hidden');
-        rhelBox.classList.remove('hidden');
-      } else if (tab === 'split') {
-        viewOffice.classList.remove('hidden');
-        viewTerms.classList.remove('hidden');
-        kaliBox.classList.remove('hidden');
-        rhelBox.classList.remove('hidden');
-      }
-    }
-
-    function switchSideTab(tab) {
-      ['project', 'ceo', 'class', 'team'].forEach(t => {
-        document.getElementById('panel-' + t).classList.toggle('hidden', t !== tab);
-        const btn = document.getElementById('side-tab-' + t);
-        btn.className = (t === tab)
-          ? 'py-2.5 text-emerald-400 border-b-2 border-emerald-400'
-          : 'py-2.5 text-slate-400 hover:text-white';
-      });
-    }
-
-    function appendTermLine(target, text) {
-      const box = document.getElementById(target + '-output');
-      const div = document.createElement('div');
-      div.textContent = text;
+      div.className = isFinal ? 'card highlight' : 'card';
+      div.innerHTML = `<strong style="color: ${isFinal ? '#4ade80' : '#e0a846'};">${title}</strong><pre class="clean-pre" style="margin-top: 4px;">${content.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>`;
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
     }
 
-    appendTermLine('kali', 'Kali GNU/Linux Rolling [ambiente interativo pronto]');
-    appendTermLine('rhel', 'Red Hat Enterprise Linux 9.4 (Plow) [ambiente interativo pronto]');
+    async function runPipeline() {
+      const prompt = document.getElementById('project-prompt').value.trim();
+      if (!prompt) return;
 
-    function runTerminalCommand(e, target) {
-      e.preventDefault();
-      const input = document.getElementById(target + '-input');
-      const cmd = input.value.trim();
-      if (!cmd) return;
-      input.value = '';
+      const btn = document.getElementById('btn-run-pipeline');
+      btn.disabled = true;
+      btn.textContent = '⏳ Rodando...';
+      document.getElementById('pipeline-stream').innerHTML = '';
 
-      const prompt = target === 'kali' ? 'root@kali:~# ' : '[admin@rhel9 ~]$ ';
-      appendTermLine(target, prompt + cmd);
+      const stages = [
+        { ag: team[1], title: '1. Helena (Arquiteta)', task: `Arquitetura para:
+${prompt}` },
+        { ag: team[2], title: '2. Lucas (Dev Sênior)', task: `Implementação para:
+${prompt}` },
+        { ag: team[3], title: '3. Camila (QA / Red-Team)', task: `Auditoria e testes para:
+${prompt}` },
+        { ag: team[0], title: '4. Marcos (CEO)', task: `Consolidação final para:
+${prompt}` }
+      ];
 
-      if (cmd === 'clear') {
-        document.getElementById(target + '-output').innerHTML = '';
-        return;
+      let ctxAcc = '';
+      for (let i = 0; i < stages.length; i++) {
+        const st = stages[i];
+        st.ag.state = 'Executando...';
+        st.ag.tx = st.ag.hx;
+        st.ag.ty = st.ag.hy;
+        renderTeam();
+
+        try {
+          const out = await invokeModel(st.ag.sys, `${st.task}
+
+Contexto:
+${ctxAcc}`);
+          ctxAcc += `
+[${st.title}]: ${out}`;
+          st.ag.state = 'Concluído';
+          appendStreamCard(st.title, out, i === stages.length - 1);
+        } catch (err) {
+          st.ag.state = 'Erro';
+          appendStreamCard(st.title, `Falha: ${err.message}`);
+        }
+        renderTeam();
       }
 
+      ceoPct = Math.min(100, ceoPct + 20);
+      refreshCeo();
+      meetingMode = false;
+      btn.disabled = false;
+      btn.textContent = '▶️ Executar Equipe';
+    }
+
+    // =========================================================================
+    // CEO, SALA DE AULA E EQUIPE
+    // =========================================================================
+    function refreshCeo() {
+      document.getElementById('ceo-pct-text').textContent = `${ceoPct}%`;
+      document.getElementById('ceo-pct-bar').style.width = `${ceoPct}%`;
+      document.getElementById('ceo-done-text').textContent = ceoPct >= 55
+        ? 'Decisão de stack registrada e ciclos iniciais da equipe executados.'
+        : 'Ambiente isométrico ativo, equipe alocada e canais de terminal prontos.';
+      document.getElementById('ceo-todo-text').textContent = ceoPct >= 100
+        ? 'Ciclo concluído.'
+        : 'Concluir validação de testes, revisão de segurança e entrega final.';
+    }
+
+    function resolveBlocker(choice, gain) {
+      blockerCleared = true;
+      ceoPct = Math.min(100, ceoPct + gain);
+      refreshCeo();
+      document.getElementById('ceo-blocker-badge').textContent = 'Resolvido';
+      document.getElementById('ceo-blocker-badge').style.color = '#4ade80';
+      document.getElementById('ceo-blocker-choices').innerHTML = `<div style="color: #86efac; font-weight: 600;">Definido: ${choice}</div>`;
+      pushCeoMsg('Você', choice);
+      pushCeoMsg('Marcos', `Aprovado. Equipe alinhada em ${choice}. Progresso atual: ${ceoPct}%.`);
+    }
+
+    function pushCeoMsg(who, txt) {
+      const log = document.getElementById('ceo-log');
+      const d = document.createElement('div');
+      d.innerHTML = `<strong style="color: ${who === 'Você' ? '#4ade80' : '#e0a846'};">${who}:</strong> ${txt}`;
+      log.appendChild(d);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function askCeo(e) {
+      e.preventDefault();
+      const inp = document.getElementById('ceo-input');
+      const q = inp.value.trim();
+      if (!q) return;
+      inp.value = '';
+      pushCeoMsg('Você', q);
+      const pending = blockerCleared ? 'Sem impasses bloqueantes.' : 'Há 1 decisão de stack pendente acima.';
+      pushCeoMsg('Marcos', `Estamos em ${ceoPct}%. Falta consolidar testes e entrega final. ${pending}`);
+    }
+
+    const lessons = [
+      {
+        prompt: 'Escreva `somar(a, b)` que retorne a soma de `a` e `b`.',
+        code: 'function somar(a, b) {
+  return a + b;
+}'
+      },
+      {
+        prompt: 'Escreva `filtrarPares(arr)` que retorne apenas os números pares de `arr`.',
+        code: 'function filtrarPares(arr) {
+  return arr.filter(n => n % 2 === 0);
+}'
+      },
+      {
+        prompt: 'Escreva `validaToken(tok)` que retorne `true` apenas se `tok` for string com ao menos 8 caracteres.',
+        code: 'function validaToken(tok) {
+  return typeof tok === "string" && tok.length >= 8;
+}'
+      }
+    ];
+
+    function loadLesson() {
+      const i = Number(document.getElementById('class-lesson-select').value);
+      document.getElementById('class-lesson-prompt').textContent = lessons[i].prompt;
+      document.getElementById('class-code-input').value = lessons[i].code;
+      document.getElementById('class-feedback').textContent = 'Pronto para avaliação.';
+    }
+
+    function gradeLesson() {
+      const src = document.getElementById('class-code-input').value;
+      const fb = document.getElementById('class-feedback');
+      const i = Number(document.getElementById('class-lesson-select').value);
+      try {
+        const fn = new Function(`${src}
+return { somar: typeof somar !== 'undefined' ? somar : null, filtrarPares: typeof filtrarPares !== 'undefined' ? filtrarPares : null, validaToken: typeof validaToken !== 'undefined' ? validaToken : null };`);
+        const api = fn();
+        if (i === 0 && typeof api.somar === 'function' && api.somar(4, 6) === 10) {
+          fb.innerHTML = '<strong style="color:#4ade80;">✓ Aprovado:</strong> `somar(4, 6)` retornou `10`.';
+        } else if (i === 1 && typeof api.filtrarPares === 'function' && JSON.stringify(api.filtrarPares([1, 2, 3, 4])) === '[2,4]') {
+          fb.innerHTML = '<strong style="color:#4ade80;">✓ Aprovado:</strong> `filtrarPares` retornou `[2, 4]`.';
+        } else if (i === 2 && typeof api.validaToken === 'function' && api.validaToken('abcdefgh') === true && api.validaToken('123') === false) {
+          fb.innerHTML = '<strong style="color:#4ade80;">✓ Aprovado:</strong> validação de token confirmada.';
+        } else {
+          fb.innerHTML = '<strong style="color:#e0a846;">• Revisar:</strong> verifique o nome da função e o retorno esperado.';
+        }
+      } catch (err) {
+        fb.innerHTML = `<strong style="color:#f43f5e;">✕ Erro:</strong> ${err.message}`;
+      }
+    }
+
+    function renderTeam() {
+      document.getElementById('team-roster').innerHTML = team.map(ag => `
+        <div class="card row-gap" style="justify-content: space-between;">
+          <div>
+            <div><strong>${ag.name}</strong> <span style="color: var(--text-muted);">• ${ag.role}</span></div>
+            <div style="font-size: 11px; color: ${ag.color}; margin-top: 2px;">${ag.state}</div>
+          </div>
+          <button class="hud-btn" onclick="walkToAgent('${ag.id}')">Ir até</button>
+        </div>
+      `).join('');
+    }
+
+    function walkToAgent(id) {
+      const ag = team.find(a => a.id === id);
+      if (!ag) return;
+      setLayoutMode('office');
+      player.tx = clampWorld(ag.x - 0.7, COLS);
+      player.ty = clampWorld(ag.y + 0.7, ROWS);
+      setTicker(`Caminhando até ${ag.name} (${ag.role}).`);
+    }
+
+    // =========================================================================
+    // MODOS DE VISUALIZAÇÃO, TERMINAIS E 2º MONITOR
+    // =========================================================================
+    function setLayoutMode(mode) {
+      const pane = document.getElementById('terminals-pane');
+      const kaliCard = document.getElementById('kali-card');
+      const rhelCard = document.getElementById('rhel-card');
+
+      ['office', 'split', 'kali', 'rhel'].forEach(m => {
+        const b = document.getElementById('view-btn-' + m);
+        if (b) b.classList.toggle('active', m === mode);
+      });
+
+      pane.classList.remove('active', 'fullscreen-mode');
+      kaliCard.style.display = 'flex';
+      rhelCard.style.display = 'flex';
+
+      if (mode === 'office') {
+        pane.classList.remove('active');
+      } else if (mode === 'split') {
+        pane.classList.add('active');
+      } else if (mode === 'kali') {
+        pane.classList.add('active', 'fullscreen-mode');
+        rhelCard.style.display = 'none';
+      } else if (mode === 'rhel') {
+        pane.classList.add('active', 'fullscreen-mode');
+        kaliCard.style.display = 'none';
+      }
+      fitCanvas();
+    }
+
+    function logTerm(target, line) {
+      const log = document.getElementById(target + '-log');
+      const row = document.createElement('div');
+      row.textContent = line;
+      log.appendChild(row);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    logTerm('kali', 'Kali GNU/Linux Rolling [terminal pronto]');
+    logTerm('rhel', 'Red Hat Enterprise Linux 9.4 [terminal pronto]');
+
+    function submitTerm(e, target) {
+      e.preventDefault();
+      const inp = document.getElementById(target + '-cmd');
+      const cmd = inp.value.trim();
+      if (!cmd) return;
+      inp.value = '';
+
+      const prefix = target === 'kali' ? 'root@kali:~# ' : '[admin@rhel9 ~]$ ';
+      logTerm(target, prefix + cmd);
+
+      if (cmd === 'clear') {
+        document.getElementById(target + '-log').innerHTML = '';
+        return;
+      }
       if (cmd === 'help') {
-        appendTermLine(target, target === 'kali'
-          ? 'Comandos disponíveis: help, whoami, ip a, nmap, uname -a, clear'
-          : 'Comandos disponíveis: help, whoami, uname -a, df -h, systemctl status, clear');
+        logTerm(target, target === 'kali'
+          ? 'Comandos: help, whoami, ip a, nmap, uname -a, clear'
+          : 'Comandos: help, whoami, uname -a, df -h, systemctl, clear');
         return;
       }
       if (cmd === 'whoami') {
-        appendTermLine(target, target === 'kali' ? 'root' : 'admin');
+        logTerm(target, target === 'kali' ? 'root' : 'admin');
       } else if (cmd === 'uname -a') {
-        appendTermLine(target, target === 'kali'
-          ? 'Linux kali 6.8.0-kali-amd64 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux'
-          : 'Linux rhel9-srv 5.14.0-427.el9.x86_64 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux');
+        logTerm(target, target === 'kali'
+          ? 'Linux kali 6.8.0-kali-amd64 x86_64 GNU/Linux'
+          : 'Linux rhel9-srv 5.14.0-427.el9.x86_64 x86_64 GNU/Linux');
       } else if (cmd === 'ip a') {
-        appendTermLine(target, 'eth0: inet 192.168.1.50/24 brd 192.168.1.255 scope global dynamic eth0');
+        logTerm(target, 'eth0: inet 192.168.1.50/24 scope global eth0');
       } else if (cmd.startsWith('nmap')) {
-        appendTermLine(target, 'Starting Nmap 7.94 ( https://nmap.org ) — ambiente de laboratório local simulado.');
+        logTerm(target, 'Nmap scan report — ambiente de laboratório isolado.');
       } else if (cmd === 'df -h') {
-        appendTermLine(target, 'Filesystem      Size  Used Avail Use% Mounted on\n/dev/mapper/rhel-root  50G   14G   36G  28% /');
+        logTerm(target, '/dev/mapper/rhel-root   50G   14G   36G  28% /');
       } else if (cmd.startsWith('systemctl')) {
-        appendTermLine(target, '● sshd.service - OpenSSH server daemon: active (running)');
+        logTerm(target, 'sshd.service — active (running)');
       } else {
-        appendTermLine(target, `bash: ${cmd}: comando executado no ambiente ${target.toUpperCase()}.`);
+        logTerm(target, `${cmd}: executado no terminal ${target.toUpperCase()}.`);
       }
 
-      channel.postMessage({ type: 'term_cmd', target, cmd });
+      syncChannel.postMessage({ type: 'term_sync', target, cmd });
     }
 
     function openSecondMonitor() {
-      const win = window.open('', 'DevOfficeSecondMonitor', 'width=900,height=650');
+      const win = window.open('', 'DevOfficeSecondDisplay', 'width=920,height=640');
       if (!win) {
-        alert('Permita pop-ups no navegador para abrir a janela do 2º Monitor.');
+        setTicker('Libere pop-ups no navegador para abrir o 2º Monitor.');
         return;
       }
-      win.document.write(`
-        <!DOCTYPE html>
-        <html lang="pt-BR">
-        <head>
-          <meta charset="UTF-8" />
-          <title>DevOffice AI — 2º Monitor (Terminais)</title>
-          <style>
-            body { margin: 0; background: #090d16; color: #e2e8f0; font-family: monospace; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-            .box { border: 1px solid #1e293b; border-radius: 12px; padding: 12px; background: #020617; }
-            .title { font-weight: bold; margin-bottom: 8px; color: #38bdf8; }
-          </style>
-        </head>
-        <body>
-          <h3>🖥️ 2º Monitor Sincronizado — DevOffice AI</h3>
-          <div class="box">
-            <div class="title">🐉 Kali Linux</div>
-            <div id="m-kali">Aguardando comandos do monitor principal...</div>
-          </div>
-          <div class="box">
-            <div class="title" style="color:#fb7185;">🎩 Red Hat Enterprise Linux 9</div>
-            <div id="m-rhel">Aguardando comandos do monitor principal...</div>
-          </div>
-          <script>
-            const ch = new BroadcastChannel('devoffice_sync_channel');
-            ch.onmessage = (ev) => {
-              if (ev.data?.type === 'term_cmd') {
-                const el = document.getElementById(ev.data.target === 'kali' ? 'm-kali' : 'm-rhel');
-                el.innerHTML += '<div>$ ' + ev.data.cmd + '</div>';
-              }
-            };
-          <\/script>
-        </body>
-        </html>
-      `);
+      win.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"/><title>2º Monitor — DevOffice AI</title><style>body{margin:0;padding:14px;background:#07090d;color:#eef2f6;font-family:Consolas,monospace;display:flex;flex-direction:column;gap:12px}.box{border:1px solid #263244;border-radius:10px;padding:12px;background:#0d131f}.title{font-weight:bold;margin-bottom:6px;color:#38bdf8}</style></head><body><div>2º MONITOR SINCRONIZADO</div><div class="box"><div class="title">🐉 Kali Linux</div><div id="k">Aguardando comandos...</div></div><div class="box"><div class="title" style="color:#f43f5e;">🎩 Red Hat Enterprise Linux 9</div><div id="r">Aguardando comandos...</div></div><script>const ch=new BroadcastChannel('devoffice_zomboid_channel');ch.onmessage=(ev)=>{if(ev.data?.type==='term_sync'){const el=document.getElementById(ev.data.target==='kali'?'k':'r');el.innerHTML+='<div>$ '+ev.data.cmd+'</div>';}};<\/script></body></html>`);
       win.document.close();
     }
 
-    function broadcastState() {
-      channel.postMessage({ type: 'state_update', avatar: userAvatar, lighting });
-    }
-
-    // =========================================================================
-    // 9. CONFIGURAÇÃO DE IA
-    // =========================================================================
-    function openAiModal() {
-      document.getElementById('ai-provider').value = aiConfig.provider;
-      document.getElementById('ollama-endpoint').value = aiConfig.ollamaUrl;
-      document.getElementById('ollama-model-name').value = aiConfig.ollamaModel;
-      document.getElementById('ai-api-key').value = aiConfig.apiKey || '';
-      toggleApiKeyField();
-      document.getElementById('ai-modal').classList.remove('hidden');
-    }
-
-    function closeAiModal() {
-      document.getElementById('ai-modal').classList.add('hidden');
-    }
-
-    function toggleApiKeyField() {
-      const p = document.getElementById('ai-provider').value;
-      document.getElementById('ollama-fields').classList.toggle('hidden', p !== 'ollama');
-      document.getElementById('cloud-key-field').classList.toggle('hidden', !(p === 'gemini' || p === 'openai'));
-    }
-
-    function saveAiConfig() {
-      aiConfig = {
-        provider: document.getElementById('ai-provider').value,
-        ollamaUrl: document.getElementById('ollama-endpoint').value.trim() || 'http://localhost:11434',
-        ollamaModel: document.getElementById('ollama-model-name').value.trim() || 'qwen2.5-coder:7b',
-        apiKey: document.getElementById('ai-api-key').value.trim()
-      };
-      localStorage.setItem('do_ai_config', JSON.stringify(aiConfig));
-
-      const badge = document.getElementById('ai-badge');
-      const labels = {
-        simulation: 'Simulação Inteligente',
-        ollama: `Ollama Local (${aiConfig.ollamaModel})`,
-        gemini: 'Google Gemini API',
-        openai: 'OpenAI API'
-      };
-      badge.textContent = labels[aiConfig.provider] || 'IA Configurada';
-      closeAiModal();
-    }
-
-    // Inicialização
+    // Boot
     loadLesson();
-    renderTeamList();
-    updateCeoUI();
+    renderTeam();
+    refreshCeo();
     saveAiConfig();
   </script>
 </body>
